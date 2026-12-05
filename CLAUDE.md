@@ -23,7 +23,9 @@ There are no tests and no lint script. The check before every commit is:
   are in `components/dotgate/`. Without WebGL2 the Gate falls back to
   `LivingImage` + `Knight`.
 - `components/Knight.tsx` plays the knight's sprite sheet. `LivingImage.tsx`
-  and `DepthScene.tsx` draw scenes with WebGL.
+  draws the Gate's fallback scene with WebGL. `DepthScene.tsx` draws the grace
+  scene (`/road/`) as the same dot matrix, with depth parallax; without WebGL
+  the plain picture stays up.
 - `lib/content.ts` holds all site copy. Change words there, not in pages.
 - `public/art/` scene art and sprite sheets, `public/clips/<slug>/` project
   recordings, `public/pixel/` 9-slice frames.
