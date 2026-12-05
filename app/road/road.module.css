@@ -219,14 +219,17 @@
 }
 
 /* Upright phones: the art at two screen pixels per art pixel, so the knight and
-   the grace are both whole, standing just above the menu. The name goes in the
-   open sky, and the sky's top colour fills any height left over. */
+   the grace are both whole. The scene sits high, just under the bar, with the
+   name in its sky; the menu panel fills everything below it, so a tall phone
+   gets a taller panel instead of an empty band above the name. Short phones
+   push the scene up until it starts at the very top. */
 @media (max-width: 720px) and (orientation: portrait) {
   .road {
+    --scene-top: clamp(0px, calc(100dvh - 600px), 104px);
     background: #000e1d;
   }
   .scene {
-    top: max(0px, calc(100% - 600px));
+    top: var(--scene-top);
     bottom: auto;
     height: 450px;
   }
@@ -237,8 +240,8 @@
     flex-direction: column;
     justify-content: space-between;
     padding: 60px 0 0;
-    /* tall phones: the name stays just above the scene instead of far up the sky */
-    padding-top: max(60px, calc(100dvh - 584px));
+    /* the name sits in the top of the scene's sky */
+    padding-top: max(60px, calc(var(--scene-top) + 16px));
   }
   .title {
     margin: 0 16px;
@@ -248,6 +251,8 @@
      edges, so the art's lower edge is always behind it. */
   .menu {
     width: calc(100% + 24px);
+    /* from just over the art's lower edge to past the bottom of the screen */
+    min-height: calc(100dvh - var(--scene-top) - 450px + 20px);
     margin: 0 -12px -12px;
     padding-left: 16px;
     padding-right: 16px;
@@ -257,6 +262,27 @@
     left: 16px;
     right: 16px;
     bottom: 14px;
+  }
+}
+
+/* Tall upright phones have room under the scene for the menu in one column, as
+   on desktop, so the panel is full rather than half empty. Very tall ones lower
+   the scene a little to share the spare height. */
+@media (max-width: 720px) and (orientation: portrait) and (min-height: 760px) {
+  .road {
+    --scene-top: clamp(80px, calc(100dvh - 760px), 112px);
+  }
+  .menu ul {
+    display: block;
+  }
+  .menu li[data-gap="true"] {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) and (min-height: 820px) {
+  /* taller rows, so the four entries fill the panel down to the description */
+  .item {
+    min-height: clamp(58px, calc((100dvh - 844px) / 3 + 58px), 72px);
   }
 }
 
