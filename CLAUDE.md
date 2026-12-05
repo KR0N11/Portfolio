@@ -18,6 +18,10 @@ There are no tests and no lint script. The check before every commit is:
 ## Layout
 - `app/page.tsx` Gate (sword pull), `app/road/` grace menu, `app/profile/`
   About, `app/works/` projects.
+- `components/DotGate.tsx` draws the Gate as a dot matrix (WebGL2): one round
+  dot per art pixel, the knight's frames included. The shaders and particles
+  are in `components/dotgate/`. Without WebGL2 the Gate falls back to
+  `LivingImage` + `Knight`.
 - `components/Knight.tsx` plays the knight's sprite sheet. `LivingImage.tsx`
   and `DepthScene.tsx` draw scenes with WebGL.
 - `lib/content.ts` holds all site copy. Change words there, not in pages.
@@ -25,6 +29,11 @@ There are no tests and no lint script. The check before every commit is:
   recordings, `public/pixel/` 9-slice frames.
 - The knight's sprite sheet is built by scripts outside this repo
   (`~/Downloads/sword_pull/rig/build3.py`). Don't hand-edit the PNG.
+- The dot Gate's art (`gate-dots*.png`, `gate-knight-winged*.png`) and
+  `components/dotgate/frames.ts` are generated from `gate.png` and
+  `gate-knight-yank.png` by `~/Downloads/Portfolio_ascii/build/build_gate_assets.py <repo>`.
+  It draws the helmet wing and the steel sword onto every frame. Don't
+  hand-edit its outputs; change the script and run it again.
 
 ## How a change gets made
 One change = one branch in its own worktree, merged into `main` with a
