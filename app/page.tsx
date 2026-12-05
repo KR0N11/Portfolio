@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Debris from "@/components/Debris";
+import DotGate from "@/components/DotGate";
 import Knight, { type KnightApi } from "@/components/Knight";
 import LivingImage, { REDRAW, type Live } from "@/components/LivingImage";
 import Motes from "@/components/Motes";
@@ -23,7 +24,13 @@ import s from "./gate.module.css";
 
 const ART: [number, number] = [697, 225];
 /** the knight's sprite sheet: frames side by side, and where a frame sits in the art */
-const KNIGHT = { sheet: "/art/gate-knight-yank.png", frames: 17, box: [266, 84, 124, 118] as [number, number, number, number] };
+const KNIGHT = {
+  sheet: "/art/gate-knight-winged.png",
+  /** per frame: which pixels are sword (and how), and which rise when he breathes */
+  mask: "/art/gate-knight-winged-mask.png",
+  frames: 17,
+  box: [266, 84, 124, 118] as [number, number, number, number],
+};
 /** frames 0..STRAIN-1 follow the drag; the rest play once the sword comes free */
 const STRAIN = 7;
 /** the frame where the blade leaves the rock */
@@ -32,6 +39,8 @@ const CLEAR = STRAIN + 2;
 const RELEASE_MS = [170, 45, 45, 70, 90, 0, 0, 0, 0, 0];
 /** where the sword stands in the rock, in art pixels */
 const ROCK: [number, number] = [358, 186];
+/** the point of the art kept in view on narrow or tall screens */
+const FOCUS: [number, number] = [0.5, 0.62];
 /** drag distance (share of screen height) needed to free it */
 const PULL_SPAN = 0.2;
 
@@ -40,6 +49,8 @@ export default function Gate() {
   const knight = useRef<KnightApi | null>(null);
   const dust = useRef<((count: number, power: number) => void) | null>(null);
   const embers = useRef(0.5);
+  /** how far into the pull, 0..1: the dots' light, sparks and panting follow it */
+  const pull = useRef(0);
   const drag = useRef<{ y0: number } | null>(null);
   /** how far into the haul, 0..1: where the hand is, and where the knight is */
   const target = useRef(0);
@@ -83,6 +94,7 @@ export default function Gate() {
           grit -= Math.floor(grit);
         }
         embers.current = 0.5 + 0.5 * haul.current;
+        pull.current = haul.current;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -116,6 +128,7 @@ export default function Gate() {
       at += RELEASE_MS[f - STRAIN];
     }
     embers.current = 1;
+    pull.current = 1;
     // Hold on the raised sword for a beat before leaving.
     window.setTimeout(() => passThrough("/road", "dark"), at + 750);
   };
@@ -154,21 +167,38 @@ export default function Gate() {
     <main className={s.gate} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <h1 className="sr-only">{person.name}, portfolio</h1>
       <div className={`${s.push} ${shake ? s.shake : ""}`}>
-        <LivingImage
-          src="/art/gate.png"
-          mask="/art/gate-mask.png"
-          fog="/art/gate-fog.png"
-          burst={ROCK}
+        <DotGate
+          src="/art/gate-dots.png"
+          mask="/art/gate-dots-mask.png"
+          knight={KNIGHT}
           art={ART}
-          scene="gate"
-          focus={[0.5, 0.62]}
+          focus={FOCUS}
+          rock={ROCK}
           live={live}
+          pull={pull}
+          api={knight}
+          emit={dust}
+          fallback={
+            // no WebGL2: the plain pixel scene, same knight
+            <LivingImage
+              src="/art/gate.png"
+              mask="/art/gate-mask.png"
+              fog="/art/gate-fog.png"
+              burst={ROCK}
+              art={ART}
+              scene="gate"
+              focus={FOCUS}
+              live={live}
+            >
+              <Knight sheet={KNIGHT.sheet} frames={KNIGHT.frames} box={KNIGHT.box} art={ART} api={knight} />
+              <Motes source={[0.4, 0.62, 0.74, 0.95]} count={18} intensity={embers} drift={0.01} rise={0.4} grid={ART} />
+              <Debris origin={[ROCK[0] / ART[0], ROCK[1] / ART[1]]} grid={ART} emit={dust} />
+              <button type="button" className={s.sword} aria-label="Draw the sword" onKeyDown={onKey} />
+            </LivingImage>
+          }
         >
-          <Knight sheet={KNIGHT.sheet} frames={KNIGHT.frames} box={KNIGHT.box} art={ART} api={knight} />
-          <Motes source={[0.4, 0.62, 0.74, 0.95]} count={18} intensity={embers} drift={0.01} rise={0.4} grid={ART} />
-          <Debris origin={[ROCK[0] / ART[0], ROCK[1] / ART[1]]} grid={ART} emit={dust} />
           <button type="button" className={s.sword} aria-label="Draw the sword" onKeyDown={onKey} />
-        </LivingImage>
+        </DotGate>
       </div>
 
       <div className={s.vignette} aria-hidden="true" />
