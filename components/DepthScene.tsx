@@ -8,8 +8,9 @@
   and a slow breath in the Site of Grace.
 
   The picture is pixel art at a whole-number scale, sampled one texel per art
-  pixel, so each layer slides a whole pixel at a time and the glow pulses in
-  flat steps.
+  pixel and drawn as one round dot per art pixel (the same dot matrix as the
+  Gate), so each layer slides a whole pixel at a time and the glow pulses in
+  flat steps. Without WebGL the plain picture stays up.
 
   Children are laid out on a stage that covers the viewport in image space.
   Give a child `--d` (its depth, 0 far .. 1 near) and translate it by
@@ -79,7 +80,8 @@ float fbm(vec2 p) {
 void main() {
   vec2 css = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes * uView;
   vec2 uv = (css - uRect.xy) / uRect.zw;
-  // One sample per art pixel.
+  // One round dot per art pixel: where in its dot this fragment sits, then the dot's own sample.
+  vec2 local = fract(uv * uTex) - 0.5;
   uv = (floor(uv * uTex) + 0.5) / uTex;
   float t = uTime;
 
@@ -98,16 +100,31 @@ void main() {
   p.x += sway * (2.5 / uTex.x) * near;
 
   vec3 col = texture2D(uImg, p).rgb;
+  // Above the art (phones): the sky's top-left colour, flat, so a star in the top row isn't
+  // stretched up the page.
+  if (uv.y < 0.0) col = texture2D(uImg, 0.5 / uTex).rgb;
 
   // The grace breathes: its beam and orb swell and settle.
   float breath = 0.55 + 0.45 * sin(t * 1.3) * (0.7 + 0.3 * noise(vec2(t * 2.0, 0.0)));
   vec2 g = vec2((p.x - uGrace.x) * uAspect, 0.0);
   float beam = exp(-pow(g.x / 0.012, 2.0)) * smoothstep(uGrace.y - 0.02, uGrace.y + 0.03, p.y) * (1.0 - smoothstep(uGrace.z - 0.04, uGrace.z, p.y));
-  vec2 orb = vec2((p.x - uGrace.x) * uAspect, p.y - uGrace.y);
-  float halo = exp(-dot(orb, orb) / 0.004);
-  col += vec3(1.0, 0.72, 0.38) * steps((beam * 0.22 + halo * 0.2) * breath, 12.0);
+  // Its light around the flame: two flat bands that follow the flame's tall shape, their edge
+  // ragged and slowly shifting, not a round soft disc.
+  vec2 orb = vec2((p.x - uGrace.x) * uAspect / 0.05, (p.y - (uGrace.y + 0.05)) / 0.13);
+  float e = length(orb) + (noise(vec2(atan(orb.y, orb.x) * 2.5, t * 0.4)) - 0.5) * 0.35;
+  float halo = step(e, 0.7) * 0.6 + step(e, 1.0) * 0.4;
+  col += vec3(1.0, 0.72, 0.38) * (steps(beam * 0.22 * breath, 12.0) + halo * (0.05 + 0.025 * step(0.0, sin(t * 1.3))));
 
-  gl_FragColor = vec4(col, 1.0);
+  // Halftone, as on the Gate: in the far sky a dot's size follows its brightness, so the stars and
+  // the grace's light read as bigger dots; nearer things change size only a little. The gap
+  // between dots is the same colour at a quarter brightness.
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  float hk = d < 0.2 ? 0.55 : 0.2;
+  float rad = 0.5 * mix(1.0, clamp(0.5 + 1.1 * sqrt(lum), 0.0, 1.0), hk);
+  float cellPx = uRect.z / uTex.x * uRes.x / uView.x;
+  float aa = 1.2 / cellPx;
+  float a = 1.0 - smoothstep(rad - aa, rad + aa, length(local));
+  gl_FragColor = vec4(mix(col * 0.25, min(col, vec3(1.0)), a), 1.0);
 }`;
 
 type Rect = { left: number; top: number; width: number; height: number };
@@ -127,6 +144,9 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rectRef = useRef<Rect | null>(null);
+  /** how far above this box the canvas reaches, css px (phones: the sky behind the name) */
+  const reachRef = useRef(0);
+  const [reach, setReach] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [ready, setReady] = useState(false);
   const fx = focus[0];
@@ -140,8 +160,14 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
     if (!el) return;
     const measure = () => {
       const r = cover(el.clientWidth, el.clientHeight, [aw, ah], [fx, fy], MARGIN);
+      // On upright phones the scene sits low and the page above it is the sky's top colour.
+      // As dots, a flat fill would show a seam, so the canvas reaches up to the top of the
+      // page and the art's top row of sky (flat, so the shader's clamp is invisible) carries on.
+      const up = Math.max(0, Math.round(el.getBoundingClientRect().top));
       rectRef.current = r;
+      reachRef.current = up;
       setRect(r);
+      setReach(up);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -252,7 +278,8 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
           const r = rectRef.current;
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
           const vw = frame.clientWidth;
-          const vh = frame.clientHeight;
+          const up = reachRef.current;
+          const vh = frame.clientHeight + up;
           const w = Math.round(vw * dpr);
           const h = Math.round(vh * dpr);
           if (canvas.width !== w || canvas.height !== h) {
@@ -263,7 +290,7 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
           if (r) {
             gl.uniform2f(uRes, w, h);
             gl.uniform2f(uView, vw, vh);
-            gl.uniform4f(uRect, r.left, r.top, r.width, r.height);
+            gl.uniform4f(uRect, r.left, r.top + up, r.width, r.height);
             gl.uniform2f(uOff, ox, oy);
             gl.uniform1f(uTime, reduce ? 10 : (now / 1000) % 1800);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -314,7 +341,7 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
     : { position: "absolute", inset: 0 };
 
   return (
-    <div ref={frameRef} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    <div ref={frameRef} style={{ position: "absolute", inset: 0 }}>
       {rect && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -328,9 +355,10 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
         aria-hidden="true"
         style={{
           position: "absolute",
-          inset: 0,
+          left: 0,
+          top: -reach,
           width: "100%",
-          height: "100%",
+          height: `calc(100% + ${reach}px)`,
           imageRendering: "pixelated",
           opacity: ready ? 1 : 0,
           transition: "opacity 600ms",
