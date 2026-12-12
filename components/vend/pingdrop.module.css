@@ -21,6 +21,10 @@
   color: var(--ink);
   font-family: var(--read);
 }
+/* no WebGL: a still frame of the scene stands in for it */
+.root[data-nogl] {
+  background: #cfe6f2 url(/og-pingdrop.jpg) 62% 50% / cover no-repeat;
+}
 .scene {
   position: absolute;
   inset: 0;

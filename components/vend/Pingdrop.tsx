@@ -158,7 +158,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
   const tipItem = tip ? (tip.slug === "operator" ? null : itemBySlug(tip.slug)) : null;
 
   return (
-    <div className={s.root} data-pingdrop data-time={time} data-phase={phase} data-open={open ? "" : undefined}>
+    <div className={s.root} data-pingdrop data-nogl={noGL ? "" : undefined} data-time={time} data-phase={phase} data-open={open ? "" : undefined}>
       <canvas
         ref={canvas}
         className={s.scene}
