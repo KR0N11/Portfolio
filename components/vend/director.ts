@@ -14,6 +14,7 @@ import * as THREE from "three";
 import type { Engine } from "./engine";
 import { ITEMS } from "./items";
 import type { Sample } from "./machine";
+import { sfx } from "./sound";
 import { CAMPHOR as C } from "./world";
 
 export type State = "opener" | "front" | "dispense" | "reading" | "closing";
@@ -163,7 +164,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     request(slug) {
       if (state === "dispense" && slug === activeSlug) {
         // a second click: skip to the end
-        stateT = 2.3;
+        stateT = 2.8;
         goTo(HELD, 0.25, ease.out);
         return;
       }
@@ -231,12 +232,18 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     // a ring-pull on top of cans, nothing on bottles
     const h = (s.mesh.geometry.boundingBox ?? (s.mesh.geometry.computeBoundingBox(), s.mesh.geometry.boundingBox!)).max.y;
     if (!["pet", "glass", "brick"].includes(s.item.container)) {
-      tab = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.002, 0.028), new THREE.MeshToonMaterial({ color: "#C9CED3" }));
-      tab.geometry.translate(0, 0, 0.012);
-      tab.position.set(0, h + 0.001, -0.006);
+      // a stay-on tab: a ring and a tongue, hinged at the rivet
+      tab = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.0015, 0.014), new THREE.MeshToonMaterial({ color: "#C9CED3" }));
+      tab.geometry.translate(0, 0, 0.007);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0075, 0.0018, 6, 18), new THREE.MeshToonMaterial({ color: "#C9CED3" }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0, 0, 0.019);
+      tab.add(ring);
+      tab.position.set(0, h + 0.0015, -0.004);
       held.add(tab);
     }
     s.lamp.material = new THREE.MeshBasicMaterial({ color: "#7FD3F0" });
+    sfx("press");
     goTo(() => {
       const f = front();
       const b = s.button.getWorldPosition(new THREE.Vector3());
@@ -244,15 +251,29 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     }, 0.25, ease.out);
   }
 
+  /** a round droplet: a filled circle with a lighter rim, drawn once */
+  let drop: THREE.Texture | null = null;
+  const dropTex = () => {
+    if (drop) return drop;
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#fff";
+    x.beginPath();
+    x.arc(16, 16, 13, 0, Math.PI * 2);
+    x.fill();
+    drop = new THREE.CanvasTexture(c);
+    return drop;
+  };
   const fizzGeo = () => {
-    const n = 60;
+    const n = 22;
     const g = new THREE.BufferGeometry();
     const p = new Float32Array(n * 3);
     const v = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = Math.random() * 0.45;
-      v.set([Math.cos(a) * r, 0.5 + Math.random() * 0.5, Math.sin(a) * r], i * 3);
+      v.set([Math.cos(a) * r * 0.5, 0.35 + Math.random() * 0.4, Math.sin(a) * r * 0.5], i * 3);
     }
     g.setAttribute("position", new THREE.BufferAttribute(p, 3));
     g.userData.v = v;
@@ -283,10 +304,15 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
       const f = T - 0.35;
       held.position.set(0, Math.max(0.16, 0.9 - 4.9 * f * f), 0.12);
     }
-    if (T >= 0.8 && T - dt < 0.8) shake = 1;
+    if (T >= 0.8 && T - dt < 0.8) {
+      shake = 1;
+      sfx("clunk");
+    }
+    if (T >= 0.9 && T - dt < 0.9) sfx("flap");
     // the flap swings in; the can slides out toward you
     const flapOpen = smooth(0.9, 1.02, T) * (1 - smooth(1.4, 1.6, T));
-    e.machine.flap.rotation.x = -1.2 * ease.outBack(flapOpen);
+    // a pickup flap swings inward, the way a hand pushes it
+    e.machine.flap.rotation.x = 1.15 * ease.outBack(flapOpen);
     const out = new THREE.Vector3(0, 0.26, 0.62);
     if (T >= 0.92 && T < 1.2) {
       held.visible = true;
@@ -303,14 +329,16 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     }
     // the tab lifts and it fizzes, against the sky
     if (tab) tab.rotation.x = -1.0 * smooth(2.1, 2.2, T);
+    if (T >= 2.1 && T - dt < 2.1) sfx("pop");
     if (T >= 2.15 && !fizz) {
-      fizz = new THREE.Points(fizzGeo(), new THREE.PointsMaterial({ color: "#FFFFFF", size: 0.006, sizeAttenuation: true }));
+      sfx("fizz");
+      fizz = new THREE.Points(fizzGeo(), new THREE.PointsMaterial({ color: "#EAF6FF", size: 0.007, sizeAttenuation: true, map: dropTex(), transparent: true, depthWrite: false }));
       const box = held.geometry.boundingBox!;
       fizz.position.copy(held.localToWorld(new THREE.Vector3(0, box.max.y, 0)));
       e.scene.add(fizz);
       fizz.userData.t = 0;
     }
-    if (T >= 2.35) set("reading");
+    if (T >= 2.85) set("reading");
   }
 
   /** turn the held can's label toward the eye, upright, then spin it by an angle */
@@ -320,6 +348,8 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     held.lookAt(e.pose.pos.x, at.y, e.pose.pos.z);
     held.rotateY(spin);
     held.rotateX(tilt);
+    // held, not placed: a slight lean toward the hand
+    held.rotateZ(-0.16);
   };
 
   let shake = 0;
@@ -438,7 +468,8 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
         p[i + 2] = v[i + 2] * ft;
       }
       g.attributes.position.needsUpdate = true;
-      if (ft > 0.6) cleanupHeld();
+      (fizz.material as THREE.PointsMaterial).opacity = 1 - smooth(0.3, 0.7, ft);
+      if (ft > 0.7) cleanupHeld();
     }
 
     // hover: the sample rises a few millimetres and turns toward you

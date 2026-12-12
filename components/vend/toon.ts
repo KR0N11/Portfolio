@@ -15,6 +15,8 @@ function ramp(steps: number[]) {
 }
 
 export const RAMP = ramp([70, 175, 255]);
+/** cans are round and small: a softer four-step ramp so the bands don't read as facets */
+export const CAN_RAMP = ramp([120, 175, 220, 255]);
 
 /** shared per-frame values: the engine writes, world shaders read */
 export const U = { uTime: { value: 0 } };

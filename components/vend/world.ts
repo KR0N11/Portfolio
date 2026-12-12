@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { P } from "./palette";
+import { bake } from "./bake";
 import { grass } from "./grass";
 import { heap, puffs, seeded, type Puff } from "./puff";
 import { flat, outline, toon, U } from "./toon";
@@ -56,8 +57,12 @@ function ground() {
           float dz = p.y + 2.3;
           if (abs(dz) < 0.42 && p.x < 22.0) return abs(dz) < 0.26 ? uWater * (0.9 + 0.1 * step(0.8, n21(vec2(p.x * 1.5 - uTime * 0.6, 0.0)))) : uConcrete;
           // paddies behind the machine's line and across the road
+          // the worn dirt where people step off the road to the machine
+          vec2 wp = vec2(p.x + 0.1, p.y - 1.5);
+          float worn = 1.0 - smoothstep(0.35, 0.75, length(wp * vec2(0.55, 1.6)) + 0.25 * n21(p * 6.0));
           float paddy = step(p.y, -2.6) + step(9.0, p.y);
           vec3 g = uGrass * (0.9 + 0.12 * n21(p * 0.45) + 0.04 * h21(floor(p * 3.0)));
+          g = mix(g, vec3(0.42, 0.34, 0.22), worn * 0.8);
           if (paddy < 0.5) return g;
           vec2 cell = vec2(17.0, 11.0);
           vec2 q = (p + vec2(3.0, 0.4)) / cell;
@@ -321,7 +326,7 @@ function trees() {
     far.push(...heap(rnd, { x, y: h * 0.85, z, rx: 3.5 + rnd() * 2.5, ry: h * 0.5, rz: 3, count: 12, size: [1.4, 2.2], tones: FAR_LEAF, flat: -0.5 }));
   }
   const g = new THREE.Group();
-  g.add(puffs(near, { fog: P.haze, near: 40, far: 420, wind: 1, lump: 0.55, edge: 0.3 }));
+  g.add(puffs(near, { fog: P.haze, near: 40, far: 420, wind: 1, lump: 0.55, edge: 0.3, part: 1 }));
   g.add(puffs(far, { fog: P.haze, near: 90, far: 700, wind: 0, lump: 0.5, edge: 0.3 }));
 
   // sugi cedars on the hill behind: dark, pointed, in a ragged row
@@ -338,6 +343,7 @@ function trees() {
     }
   }
   g.add(cedar);
+  bake(cedar);
 
   // the camphor's trunk and the limbs reaching into each mass
   const bark = toon("#8C7A6B");
@@ -658,8 +664,9 @@ export function world() {
   g.add(pad());
   g.add(ridgeRing(1500, 70, 60, P.mountainFar, 7));
   g.add(ridgeRing(900, 28, 30, P.mountainNear, 11));
-  POLES.forEach(([x, z], i) => g.add(pole(x, z, i)));
-  g.add(wires());
+  const fixed = new THREE.Group();
+  POLES.forEach(([x, z], i) => fixed.add(pole(x, z, i)));
+  fixed.add(wires());
   g.add(trees());
   g.add(clouds());
   g.add(
@@ -709,6 +716,11 @@ export function world() {
       o.receiveShadow = true;
     }
   });
-  g.add(props);
+  // the machine's power: a cable along the ground and up the pole
+  const cablePts = [[0.45, 0.07, -0.3], [0.7, 0.02, -0.5], [3.0, 0.02, -1.4], [5.45, 0.02, -1.85], [5.5, 1.3, -1.75]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  fixed.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 40, 0.012, 5), toon("#5B6180")));
+  fixed.add(props);
+  g.add(fixed);
+  bake(fixed);
   return g;
 }

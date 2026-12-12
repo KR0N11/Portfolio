@@ -7,7 +7,8 @@
   hand someone a can directly.
 */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { setSound, soundOn, subscribeSound } from "@/components/vend/sound";
 import { ITEMS, itemBySlug, type Item } from "@/components/vend/items";
 import { person, profile, works } from "@/lib/content";
 import s from "./pingdrop.module.css";
@@ -35,6 +36,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
   const [tip, setTip] = useState<{ slug: string; x: number; y: number } | null>(null);
   const [noGL, setNoGL] = useState(false);
   const [menu, setMenu] = useState(false);
+  const sound = useSyncExternalStore(subscribeSound, soundOn, () => false);
 
   /* open by URL, by menu, or by the scene: one path */
   const request = useCallback((slug: string) => {
@@ -173,6 +175,9 @@ export default function Pingdrop({ gallery, portrait }: Props) {
         <a href={person.github} target="_blank" rel="noreferrer">GitHub</a>
         <a href={person.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
         <a href={`mailto:${person.email}`}>Email</a>
+        <button type="button" className={s.sound} aria-pressed={sound} onClick={() => setSound(!sound)}>
+          {sound ? "Cicadas on" : "Cicadas off"}
+        </button>
       </nav>
 
       <button type="button" className={s.menuBtn} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
@@ -180,7 +185,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
       </button>
       <nav className={s.menu} data-show={menu ? "" : undefined} aria-label="What's in the machine">
         <p className={s.menuHead}>
-          <span>pingdrop</span> lineup
+          <span>pingdrop</span> <span lang="ja">ラインアップ</span>
         </p>
         {GROUPS.map((g) => (
           <div key={g.key} className={s.group}>
@@ -190,7 +195,8 @@ export default function Pingdrop({ gallery, portrait }: Props) {
                 <li key={i.slug}>
                   <button type="button" onClick={() => request(i.slug)} aria-current={open === i.slug ? "true" : undefined}>
                     <i style={{ background: i.base }} aria-hidden="true" />
-                    {i.name}
+                    <span className={s.itemName}>{i.name}</span>
+                    <em data-hot={i.hot ? "" : undefined}>{i.tag}</em>
                   </button>
                 </li>
               ))}
@@ -202,8 +208,8 @@ export default function Pingdrop({ gallery, portrait }: Props) {
           <ul>
             <li>
               <button type="button" onClick={() => request("operator")}>
-                <i style={{ background: "#FAFAF6", outline: "2px solid #2F6FD0" }} aria-hidden="true" />
-                About &amp; contact
+                <i style={{ background: "#FAFAF6" }} aria-hidden="true" />
+                <span className={s.itemName}>About &amp; contact</span>
               </button>
             </li>
           </ul>
@@ -276,18 +282,27 @@ function Panel({ slug, gallery, portrait, onClose }: { slug: string; gallery: Pr
     return <Pastime slug={slug} photos={gallery[slug] ?? []} />;
   }, [slug, it, gallery, portrait]);
 
-  const title = slug === "operator" ? "Ping Chun Lui" : it?.name;
+  const base = it?.base ?? "#F7F2E4";
+  const ink = it?.ink ?? "#283A5B";
   return (
-    <aside className={s.panel} role="dialog" aria-modal="false" aria-labelledby="pd-title" key={slug}>
+    <aside className={s.panel} role="dialog" aria-modal="false" aria-labelledby="pd-title" key={slug} style={{ ["--can" as string]: base, ["--can-ink" as string]: ink }}>
       <div className={s.unroll}>
-        {it ? <LabelBand it={it} /> : <div className={s.band} style={{ background: "#FAFAF6" }} />}
+        <div className={s.seam} aria-hidden="true" />
+        <button type="button" className={s.tab} onClick={onClose} aria-label="Put it down (Esc)">
+          <span aria-hidden="true" className={s.ring} />
+          put it down
+        </button>
+        {it ? <LabelBand it={it} /> : <div className={s.band} />}
         <div className={s.sheet}>
-          <button type="button" className={s.close} onClick={onClose}>
-            Put it down <kbd>Esc</kbd>
-          </button>
-          <h2 id="pd-title" ref={head} tabIndex={-1} className={s.title} style={{ ["--can" as string]: it?.base ?? "#2F6FD0" }}>
-            {title}
+          <h2 id="pd-title" ref={head} tabIndex={-1} className={s.title}>
+            {slug === "operator" ? "Ping Chun Lui" : it?.name}
           </h2>
+          {it && (
+            <p className={s.drink}>
+              {it.drink}
+              {it.kana && <span lang="ja"> · {it.kana}</span>}
+            </p>
+          )}
           {body}
           <Barcode slug={slug} />
         </div>
@@ -296,14 +311,34 @@ function Panel({ slug, gallery, portrait, onClose }: { slug: string; gallery: Pr
   );
 }
 
+/** the small print every Japanese drink carries: name, ingredients, maker */
+function Facts({ rows }: { rows: [string, string, React.ReactNode][] }) {
+  return (
+    <table className={s.facts}>
+      <tbody>
+        {rows.map(([ja, en, v]) => (
+          <tr key={en}>
+            <th scope="row">
+              <span lang="ja">{ja}</span>
+              {en}
+            </th>
+            <td>{v}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function Project({ slug }: { slug: string }) {
   const w = works.find((x) => x.slug === slug)!;
   return (
     <>
-      <p className={s.kind}>{w.kind}</p>
       {w.hasVideo && (
-        <figure className={s.clip} style={{ aspectRatio: String(w.aspect ?? 16 / 10) }}>
-          <video src={`/clips/${slug}/demo.mp4`} poster={`/clips/${slug}/poster.webp`} autoPlay muted loop playsInline preload="metadata" />
+        <figure className={s.clip}>
+          <div style={{ aspectRatio: String(w.aspect ?? 16 / 10) }}>
+            <video src={`/clips/${slug}/demo.mp4`} poster={`/clips/${slug}/poster.webp`} autoPlay muted loop playsInline preload="metadata" />
+          </div>
           <figcaption>{w.recording}</figcaption>
         </figure>
       )}
@@ -313,15 +348,20 @@ function Project({ slug }: { slug: string }) {
         ))}
       </ul>
       {w.note && <p className={s.note}>{w.note}</p>}
-      <dl className={s.facts}>
-        <dt>Ingredients</dt>
-        <dd>{w.stack.join(", ")}</dd>
-      </dl>
-      <p className={s.go}>
-        <a href={w.repo} target="_blank" rel="noreferrer">
-          Read the code on GitHub
-        </a>
-      </p>
+      <Facts
+        rows={[
+          ["種別", "Kind", w.kind],
+          ["原材料名", "Ingredients", w.stack.join(", ")],
+          ["製造者", "Maker", "Ping Chun Lui, Montréal"],
+          [
+            "お問い合わせ",
+            "Source",
+            <a key="r" href={w.repo} target="_blank" rel="noreferrer">
+              {w.repo.replace("https://", "")}
+            </a>,
+          ],
+        ]}
+      />
     </>
   );
 }
@@ -330,9 +370,9 @@ function Job({ slug, photos }: { slug: string; photos: string[] }) {
   const j = profile.served.find((x) => x.slug === slug)!;
   return (
     <>
-      <p className={s.kind}>{j.title}</p>
       <p className={s.lede}>{j.body}</p>
       <Photos list={photos} alt={j.name} />
+      <Facts rows={[["職種", "Role", j.title], ["製造者", "Maker", "Ping Chun Lui, Montréal"]]} />
     </>
   );
 }
@@ -340,7 +380,6 @@ function Job({ slug, photos }: { slug: string; photos: string[] }) {
 function School() {
   return (
     <>
-      <p className={s.kind}>Computer Science</p>
       <ul className={s.what}>
         {profile.schools.map((x) => (
           <li key={x.name}>
@@ -389,7 +428,9 @@ function Photos({ list, alt, alts }: { list: string[]; alt: string; alts?: strin
 function Operator({ portrait }: { portrait: string | null }) {
   return (
     <>
-      <p className={s.kind}>Operator / 管理者</p>
+      <p className={s.drink} lang="ja">
+        Operator / 管理者
+      </p>
       {portrait && (
         // eslint-disable-next-line @next/next/no-img-element
         <img className={s.portrait} src={portrait} alt="Ping Chun Lui" />
@@ -398,24 +439,14 @@ function Operator({ portrait }: { portrait: string | null }) {
         {profile.intro.map((x, i) => (typeof x === "string" ? x : <b key={i}>{x.em}</b>))}
       </p>
       <blockquote className={s.quote}>{profile.quote}</blockquote>
-      <dl className={s.facts}>
-        <dt>Email</dt>
-        <dd>
-          <a href={`mailto:${person.email}`}>{person.email}</a>
-        </dd>
-        <dt>GitHub</dt>
-        <dd>
-          <a href={person.github} target="_blank" rel="noreferrer">
-            github.com/KR0N11
-          </a>
-        </dd>
-        <dt>LinkedIn</dt>
-        <dd>
-          <a href={person.linkedin} target="_blank" rel="noreferrer">
-            in/ping-chun-lui
-          </a>
-        </dd>
-      </dl>
+      <Facts
+        rows={[
+          ["メール", "Email", <a key="e" href={`mailto:${person.email}`}>{person.email}</a>],
+          ["GitHub", "", <a key="g" href={person.github} target="_blank" rel="noreferrer">github.com/KR0N11</a>],
+          ["LinkedIn", "", <a key="l" href={person.linkedin} target="_blank" rel="noreferrer">in/ping-chun-lui</a>],
+          ["所在地", "Based in", "Montréal"],
+        ]}
+      />
     </>
   );
 }
@@ -434,7 +465,11 @@ function Barcode({ slug }: { slug: string }) {
           <i key={i} style={{ width: w }} />
         ))}
       </span>
-      <code>pingchunlui.ca/#/p/{slug}</code>
+      <code>
+        pingchunlui.ca/#/p/{slug}
+        <br />
+        lot {process.env.NEXT_PUBLIC_BUILD ?? "dev"}
+      </code>
     </div>
   );
 }

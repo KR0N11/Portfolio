@@ -17,6 +17,7 @@ attribute vec2 aSeed;
 attribute vec3 aHeap;
 uniform float uTime;
 uniform float uWind;
+uniform float uPart;
 varying vec2 vUv;
 varying vec3 vLit;
 varying vec3 vMid;
@@ -33,6 +34,8 @@ void main() {
   wc.x += (sin(uTime * 1.1 + aSeed.x * 6.28) * 0.6 + sin(uTime * 2.3 + aSeed.x * 17.0) * 0.4) * sway * s;
   wc.y += sin(uTime * 1.7 + aSeed.x * 9.0) * sway * s * 0.3;
   vec4 vc = viewMatrix * wc;
+  // leaves part round the eye: puffs close to the camera shrink out of its way
+  s *= mix(1.0, smoothstep(0.4, 3.2, length(vc.xyz)), uPart);
   // which way this puff faces on its whole heap: the heap shades as one mass
   vec3 out3 = wc.xyz - aHeap;
   vHeapN = length(out3) > 0.001 ? normalize((viewMatrix * vec4(out3, 0.0)).xyz) : vec3(0.0, 0.0, 1.0);
@@ -93,7 +96,7 @@ void main() {
 }`;
 
 /** one draw call for many puffs */
-export function puffs(list: Puff[], opts: { fog: string; near: number; far: number; wind?: number; lump?: number; mass?: number; edge?: number }) {
+export function puffs(list: Puff[], opts: { fog: string; near: number; far: number; wind?: number; lump?: number; mass?: number; edge?: number; part?: number }) {
   const geo = new THREE.PlaneGeometry(2, 2);
   const n = list.length;
   const lit = new Float32Array(n * 3);
@@ -124,6 +127,7 @@ export function puffs(list: Puff[], opts: { fog: string; near: number; far: numb
       uFogRange: { value: new THREE.Vector2(opts.near, opts.far) },
       uTime: { value: 0 },
       uWind: { value: opts.wind ?? 0 },
+      uPart: { value: opts.part ?? 0 },
       uLump: { value: opts.lump ?? 0.5 },
       uMass: { value: opts.mass ?? 1.6 },
       uEdge: { value: opts.edge ?? 0.34 },

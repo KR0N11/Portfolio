@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { ITEMS, type Container, type Item } from "./items";
 import { drawLabel, roundFace } from "./labels";
 import { P } from "./palette";
-import { flat, outline, toon } from "./toon";
+import { CAN_RAMP, flat, outline, toon } from "./toon";
 
 /* window and rows, in metres */
 export const WIN = { x0: -0.46, x1: 0.3, y0: 1.0, y1: 1.56 };
@@ -46,7 +46,7 @@ function containerGeometry(kind: Container) {
     return g;
   }
   const pts = prof.pts.map(([r, y]) => new THREE.Vector2(r, y));
-  const g = new THREE.LatheGeometry(pts, 40, Math.PI, Math.PI * 2);
+  const g = new THREE.LatheGeometry(pts, 56, Math.PI, Math.PI * 2);
   // replace v with the label band: everything outside the band samples the rim colour row
   const pos = g.attributes.position;
   const uv = g.attributes.uv;
@@ -92,7 +92,7 @@ function lowerTexture() {
     c.beginPath();
     c.roundRect(186, 656, 628, 238, 22);
     c.fill();
-    c.fillStyle = "#5d6f7a";
+    c.fillStyle = "#7d8fa0";
     c.beginPath();
     c.roundRect(200, 670, 600, 210, 16);
     c.fill();
@@ -128,7 +128,7 @@ function lowerTexture() {
       c.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2);
       c.fill();
     };
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 14; i++) {
       const x = (i * 211) % 1000;
       rust(x, 922 - ((i * 37) % 34), 8 + ((i * 13) % 16), 0.35 + ((i * 7) % 5) / 10);
     }
@@ -287,6 +287,9 @@ function panelTexture() {
     c.fillRect(0, 0, 760, 560);
     c.fillStyle = "#EAF2EE";
     c.fillRect(0, 200, 760, 70);
+    // one tube has died behind the last two columns
+    c.fillStyle = "#D5DED9";
+    c.fillRect(570, 0, 190, 200);
     c.fillStyle = "rgba(120,110,100,0.5)";
     for (let i = 0; i < 26; i++) c.fillRect((i * 97) % 760, 530 + ((i * 13) % 24), 3, 3);
     c.fillStyle = "rgba(90,80,70,0.55)";
@@ -374,12 +377,19 @@ export function machine(): Machine {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 8;
       const prof = PROFILES[it.container];
-      const mats: THREE.Material[] = [new THREE.MeshToonMaterial({ map: tex, gradientMap: toon(P.body).gradientMap })];
+      const mats: THREE.Material[] = [new THREE.MeshToonMaterial({ map: tex, gradientMap: CAN_RAMP })];
       const mesh = new THREE.Mesh(containerGeometry(it.container), mats[0]);
       const home = new THREE.Vector3(colX(it.col), shelfY + 0.003, FACE + 0.04);
       mesh.position.copy(home);
       if (it.slug === "loom") mesh.rotation.y = 0.26; // one sample turned in its slot
       mesh.userData.slug = it.slug;
+      if (!prof.cap && it.container !== "brick") {
+        // the rolled rim on top of a can
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(prof.r * 0.8, 0.0022, 6, 40), toon(P.chrome));
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = prof.h - 0.001;
+        mesh.add(rim);
+      }
       if (prof.cap) {
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.018, 16), toon(prof.cap));
         cap.position.y = prof.h - 0.009;
@@ -400,12 +410,19 @@ export function machine(): Machine {
   // glass: almost nothing, one streak
   const glassTex = canvasTexture(256, 256, (c) => {
     c.clearRect(0, 0, 256, 256);
-    c.fillStyle = "rgba(255,255,255,0.35)";
+    c.fillStyle = "rgba(255,255,255,0.22)";
     c.beginPath();
-    c.moveTo(150, 0);
-    c.lineTo(190, 0);
-    c.lineTo(70, 256);
-    c.lineTo(30, 256);
+    c.moveTo(170, 0);
+    c.lineTo(196, 0);
+    c.lineTo(92, 256);
+    c.lineTo(66, 256);
+    c.fill();
+    c.fillStyle = "rgba(255,255,255,0.14)";
+    c.beginPath();
+    c.moveTo(206, 0);
+    c.lineTo(214, 0);
+    c.lineTo(110, 256);
+    c.lineTo(102, 256);
     c.fill();
   });
   const glass = new THREE.Mesh(
@@ -419,7 +436,7 @@ export function machine(): Machine {
   // the pickup flap, hinged at its top edge
   const hinge = new THREE.Object3D();
   hinge.position.set(0, 0.33, FRONT + 0.004);
-  const flapMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.21), new THREE.MeshToonMaterial({ color: P.smoke, gradientMap: toon(P.body).gradientMap, transparent: true, opacity: 0.92 }));
+  const flapMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.2), new THREE.MeshToonMaterial({ color: P.smoke, gradientMap: toon(P.body).gradientMap, transparent: true, opacity: 0.92 }));
   flapMesh.position.y = -0.105;
   hinge.add(flapMesh);
   g.add(hinge);
