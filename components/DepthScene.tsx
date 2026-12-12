@@ -17,6 +17,7 @@
   calc(var(--px) * (var(--d) - var(--focus))) to make it ride the same parallax.
 */
 
+import { stats } from "@/lib/stats";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cover } from "@/components/LivingImage";
 
@@ -57,6 +58,8 @@ uniform float uTime;
 uniform vec3 uGrace;
 uniform float uAspect;
 uniform vec2 uTex;
+uniform float uMosaic;
+uniform float uShrink;
 
 float steps(float a, float n) { return floor(a * n + 0.5) / n; }
 
@@ -81,8 +84,10 @@ void main() {
   vec2 css = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes * uView;
   vec2 uv = (css - uRect.xy) / uRect.zw;
   // One round dot per art pixel: where in its dot this fragment sits, then the dot's own sample.
-  vec2 local = fract(uv * uTex) - 0.5;
-  uv = (floor(uv * uTex) + 0.5) / uTex;
+  // On the way out the grid coarsens (uMosaic art pixels per dot), like a SNES room change.
+  vec2 grid = uTex / uMosaic;
+  vec2 local = fract(uv * grid) - 0.5;
+  uv = (floor(uv * grid) + 0.5) / grid;
   float t = uTime;
 
   // Find the source pixel whose depth-shifted position lands here.
@@ -121,13 +126,39 @@ void main() {
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
   float hk = d < 0.2 ? 0.55 : 0.2;
   float rad = 0.5 * mix(1.0, clamp(0.5 + 1.1 * sqrt(lum), 0.0, 1.0), hk);
-  float cellPx = uRect.z / uTex.x * uRes.x / uView.x;
+  rad *= 1.0 - uShrink;
+  float cellPx = uRect.z / grid.x * uRes.x / uView.x;
   float aa = 1.2 / cellPx;
   float a = 1.0 - smoothstep(rad - aa, rad + aa, length(local));
+  // Mosaic steps are square blocks, as the SNES drew them, shrinking toward the centre.
+  if (uMosaic > 1.5) a = step(max(abs(local.x), abs(local.y)), 0.47 * (1.0 - uShrink));
   gl_FragColor = vec4(mix(col * 0.25, min(col, vec3(1.0)), a), 1.0);
 }`;
 
 type Rect = { left: number; top: number; width: number; height: number };
+
+/*
+  The exit: the scene's dot grid halves its resolution in hard steps (1, 2, 4,
+  8, 16 art pixels per dot), then the dots shrink to nothing. The draw loop
+  reads these two numbers every frame. Resolves when the screen is dark.
+*/
+const exit = { mosaic: 1, shrink: 0 };
+export async function mosaicOut() {
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  for (const m of [2, 4, 8, 16]) {
+    exit.mosaic = m;
+    await wait(70);
+  }
+  for (const k of [0.35, 0.7, 1]) {
+    exit.shrink = k;
+    await wait(60);
+  }
+}
+/** back to the full grid, for when the road mounts again */
+export function mosaicReset() {
+  exit.mosaic = 1;
+  exit.shrink = 0;
+}
 
 function load(src: string) {
   return new Promise<HTMLImageElement>((res, rej) => {
@@ -208,6 +239,8 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
     const uRect = u("uRect");
     const uOff = u("uOff");
     const uTime = u("uTime");
+    const uMosaic = u("uMosaic");
+    const uShrink = u("uShrink");
     gl.uniform1i(u("uImg"), 0);
     gl.uniform1i(u("uDepth"), 1);
     gl.uniform3f(u("uGrace"), gx, gy0, gy1);
@@ -246,6 +279,7 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
     window.addEventListener("deviceorientation", onTilt);
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    mosaicReset();
     let raf = 0;
     let alive = true;
     let draw: ((now: number) => void) | null = null;
@@ -256,6 +290,8 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
         if (img.naturalWidth > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
         upload(0, img);
         upload(1, dep);
+        stats.dots = aw * ah;
+        stats.scene = "the road";
         let last = performance.now();
         draw = (now: number) => {
           if (!alive) return;
@@ -293,6 +329,8 @@ export default function DepthScene({ src, depth, art, focus, grace, children }: 
             gl.uniform4f(uRect, r.left, r.top + up, r.width, r.height);
             gl.uniform2f(uOff, ox, oy);
             gl.uniform1f(uTime, reduce ? 10 : (now / 1000) % 1800);
+            gl.uniform1f(uMosaic, exit.mosaic);
+            gl.uniform1f(uShrink, exit.shrink);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             const st = stageRef.current;
             if (st) {

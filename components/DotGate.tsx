@@ -12,6 +12,7 @@
   pixel scene), so the page always works.
 */
 
+import { stats } from "@/lib/stats";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { KnightApi } from "@/components/Knight";
 import { cover, type Live } from "@/components/LivingImage";
@@ -95,6 +96,8 @@ export default function DotGate({ src, mask, knight, art, focus, rock, live, pul
         }
         api.current = { frame: g.frame, nudge: g.nudge };
         emit.current = g.emit;
+        stats.dots = aw * ah;
+        stats.scene = "the gate";
         setReady(true);
       })
       .catch((err) => {

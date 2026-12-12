@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, Jersey_15 } from "next/font/google";
+import DevNotes from "@/components/DevNotes";
 import SiteBar from "@/components/SiteBar";
 import Veil from "@/components/Veil";
 import { person } from "@/lib/content";
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <SiteBar />
         <Veil />
+        <DevNotes />
       </body>
     </html>
   );

@@ -55,7 +55,7 @@ function fadeTo(target: number, ms = 1800) {
   const from = a.volume;
   const t0 = performance.now();
   const step = (now: number) => {
-    const k = Math.min(1, (now - t0) / ms);
+    const k = Math.min(1, Math.max(0, (now - t0) / ms));
     a.volume = from + (target - from) * k;
     if (k < 1) requestAnimationFrame(step);
     else if (target === 0) a.pause();
@@ -152,7 +152,7 @@ function swell(freq: number, start: number, dur: number, gain: number) {
   o.stop(start + dur + 0.05);
 }
 
-export function sfx(kind: "tick" | "confirm" | "grace") {
+export function sfx(kind: "tick" | "confirm" | "grace" | "clack" | "boot") {
   if (typeof window === "undefined" || isMuted()) return;
   // Browsers refuse sound before the first click or key; don't even try.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
@@ -165,6 +165,16 @@ export function sfx(kind: "tick" | "confirm" | "grace") {
       noise(t, 0.06, 0.08, 1800);
       tone(196, t, 0.7, 0.05);
       tone(98, t, 0.9, 0.04);
+    }
+    // A cartridge seating in the console: a low plastic knock, then the latch.
+    if (kind === "clack") {
+      noise(t, 0.05, 0.14, 420, 0.9);
+      noise(t + 0.045, 0.025, 0.08, 3200);
+    }
+    // The console's boot chirp: two square-wave notes.
+    if (kind === "boot") {
+      tone(988, t, 0.07, 0.025, "square");
+      tone(1976, t + 0.08, 0.16, 0.02, "square");
     }
     if (kind === "grace") {
       swell(110, t, 2.6, 0.05);

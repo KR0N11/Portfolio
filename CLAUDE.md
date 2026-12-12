@@ -26,6 +26,16 @@ There are no tests and no lint script. The check before every commit is:
   draws the Gate's fallback scene with WebGL. `DepthScene.tsx` draws the grace
   scene (`/road/`) as the same dot matrix, with depth parallax; without WebGL
   the plain picture stays up.
+- `app/works/page.tsx` is the cartridge page: a rack of carts and a console
+  you put them into. The carts are hand-typed character grids in
+  `lib/carts.ts` (24 x 30 art px each; icons 16 x 12). Edit the grids there,
+  never generate them. The console is `components/Console.tsx` (rects on the
+  same grid). `--c` is the page's own pixel size (4 / 3 / 2 px).
+- Leaving the road runs `mosaicOut()` from `DepthScene.tsx`: the dot grid
+  coarsens into square blocks, then the Veil comes up fast.
+- `components/DevNotes.tsx`: the debug screen (press `` ` ``, F3 or `?debug`)
+  and the knight printed in the DevTools console. Every number on the debug
+  screen is measured live; scenes report their dot count through `lib/stats.ts`.
 - `lib/content.ts` holds all site copy. Change words there, not in pages.
 - `public/art/` scene art and sprite sheets, `public/clips/<slug>/` project
   recordings, `public/pixel/` 9-slice frames.
