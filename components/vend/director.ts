@@ -81,7 +81,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     return { pos: local(c.x + dir.x * d, c.y + dir.y * d, c.z + dir.z * d), look: local(c.x, c.y - 0.02, c.z), fov: vfov };
   };
   /** crouched at the pickup flap */
-  const FLAP = () => ({ pos: local(0.05, 0.5, 1.05), look: local(0, 0.3, 0.3), fov: 42 });
+  const FLAP = () => ({ pos: local(0.12, 0.62, 1.4), look: local(0, 0.33, 0.3), fov: 44 });
   /** the can held up, the label about to unroll */
   /** stood up and turned round: the road, the fields and the sky behind the can */
   const HELD = () => ({ pos: local(0.1, 1.42, 0.95), look: local(-0.35, 1.52, 3.0), fov: opts.phone ? 52 : 40 });
@@ -225,7 +225,8 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     // the can that comes out is a copy of the sample, so the sample stays in the window
     held = new THREE.Mesh(s.mesh.geometry, s.mesh.material);
     for (const c of s.mesh.children) held.add(c.clone());
-    held.castShadow = true;
+    // no shadow: up close in the chute it reads as a dark smudge
+    held.castShadow = false;
     held.position.set(0, 0.9, 0.15);
     held.visible = false;
     M.add(held);
@@ -280,6 +281,9 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     return g;
   };
 
+  /** on its side, label toward the flap */
+  const LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
+
   /** put the held can where a hand would hold it, in front of the camera */
   const toHand = (k: number, fromLocal: THREE.Vector3) => {
     if (!held) return;
@@ -313,19 +317,23 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     const flapOpen = smooth(0.9, 1.02, T) * (1 - smooth(1.4, 1.6, T));
     // a pickup flap swings inward, the way a hand pushes it
     e.machine.flap.rotation.x = 1.15 * ease.outBack(flapOpen);
-    const out = new THREE.Vector3(0, 0.26, 0.62);
+    // cans land on their side in the tray, like in a real machine
+    const out = new THREE.Vector3(0, 0.2, 0.46);
     if (T >= 0.92 && T < 1.2) {
       held.visible = true;
       const u = ease.out(smooth(0.92, 1.2, T));
-      held.position.set(0, THREE.MathUtils.lerp(0.18, 0.26, u), THREE.MathUtils.lerp(0.2, 0.62, u));
-      held.rotation.set(THREE.MathUtils.lerp(-Math.PI / 2, -0.3, u), 0, 0);
+      held.position.set(0, 0.2, THREE.MathUtils.lerp(0.18, 0.46, u));
+      held.quaternion.copy(LYING);
     }
     // stand up and turn round with it, the can kept in front of you the whole way
     if (T >= 1.2 && T - dt < 1.2) goTo(HELD, 0.85, ease.inOut, 1);
     if (T >= 1.2) {
       const u = ease.inOut(smooth(1.2, 1.75, T));
       toHand(u, out);
-      faceCamera(0, -0.3 * (1 - u));
+      faceCamera(0);
+      // turn upright in the hand on the way up
+      const up = held.quaternion.clone();
+      held.quaternion.slerpQuaternions(LYING, up, ease.inOut(smooth(1.2, 1.6, T)));
     }
     // the tab lifts and it fizzes, against the sky
     if (tab) tab.rotation.x = -1.0 * smooth(2.1, 2.2, T);

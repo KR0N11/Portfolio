@@ -96,6 +96,14 @@ function lowerTexture() {
     c.beginPath();
     c.roundRect(200, 670, 600, 210, 16);
     c.fill();
+    // the flap: a smoked panel hung from the top lip, its own shadow under the lip
+    c.fillStyle = "#5F6F80";
+    c.fillRect(214, 682, 572, 26);
+    c.fillStyle = "#93A3B2";
+    c.fillRect(214, 708, 572, 4);
+    c.fillStyle = "#6C7C8C";
+    c.fillRect(214, 852, 572, 14);
+    txt(c, "PUSH", 500, 800, 30, "#A9B7C3", "center");
     txt(c, "とりだしぐち", 500, 642, 26, P.plinth, "center");
     // operator sticker: white laminated plate
     c.save();
@@ -128,12 +136,18 @@ function lowerTexture() {
       c.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2);
       c.fill();
     };
-    for (let i = 0; i < 14; i++) {
-      const x = (i * 211) % 1000;
-      rust(x, 922 - ((i * 37) % 34), 8 + ((i * 13) % 16), 0.35 + ((i * 7) % 5) / 10);
+    // rust creeps up from the bottom edge, thickest at the two corners where
+    // rain sits: a ragged band of fine specks, not dots
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 520; i++) {
+      const corner = rnd() < 0.5 ? 0 : 1000;
+      const spread = rnd() < 0.7 ? 120 : 1000;
+      const x = corner === 0 ? rnd() * spread : 1000 - rnd() * spread;
+      const near = 1 - Math.min(1, Math.abs(x - corner) / 260);
+      const y = 1000 - Math.pow(rnd(), 1.6) * (18 + 70 * near);
+      rust(x, y, 1.2 + rnd() * 2.8 * (0.4 + near), 0.18 + rnd() * 0.35 * (0.3 + near));
     }
-    rust(16, 900, 26, 0.35);
-    rust(980, 896, 30, 0.4);
   });
 }
 
