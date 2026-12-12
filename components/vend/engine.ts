@@ -156,10 +156,12 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       return new THREE.ShapeGeometry(sh);
     };
     const poolMat = (o: number) =>
-      new THREE.MeshBasicMaterial({ color: "#E6F1FF", transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
+      new THREE.MeshBasicMaterial({ color: "#E9F3FF", transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
+    // three hard steps: bright on the slab, dimmer on the verge, a last faint band on the road edge
     for (const [near, far, depth, o, y] of [
-      [0.95, 1.7, 1.15, 0.42, 0.072],
-      [1.0, 2.3, 1.75, 0.13, 0.07],
+      [0.95, 1.7, 1.15, 0.55, 0.074],
+      [1.0, 2.5, 1.9, 0.26, 0.072],
+      [1.0, 3.4, 2.9, 0.12, 0.07],
     ]) {
       const pool = new THREE.Mesh(fan(near, far, depth), poolMat(o));
       pool.rotation.x = Math.PI / 2;
@@ -185,7 +187,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     const toSky = mat.uniforms.uFog.value.getHexString() === new THREE.Color(P.skyLow).getHexString();
     mat.uniforms.uFog.value.set(toSky ? light.skyLow : light.haze);
     mat.uniforms.uTint.value.set(light.tint);
-    if (toSky) mat.uniforms.uTint.value.multiplyScalar(light.cloud);
+    if (toSky) mat.uniforms.uTint.value.set(light.cloudTint).multiplyScalar(light.cloud);
   });
   // the mountains are flat colour: take the hour's tint, and sink into the night
   scene.traverse((o) => {

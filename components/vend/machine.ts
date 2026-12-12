@@ -122,6 +122,11 @@ function lowerTexture() {
     txt(c, "Ping Chun Lui", 28, 116, 40, "#283A5B");
     txt(c, "tap for contact & about", 28, 162, 26, P.plinth, "left", 700);
     c.restore();
+    // the kick plate: boot scuffs and grey road dust along the bottom
+    c.fillStyle = "rgba(120,124,128,0.22)";
+    c.fillRect(0, 900, 1000, 40);
+    c.fillStyle = "rgba(90,94,100,0.28)";
+    for (const [sx, sw] of [[120, 70], [330, 40], [520, 110], [760, 55]]) c.fillRect(sx, 906 + (sx % 7), sw, 4 + (sx % 3));
     // the coin sticker every machine has, sun-faded, one corner lifting
     c.save();
     c.translate(650, 140);
@@ -183,11 +188,7 @@ function headerTexture() {
     const w = c.measureText(word).width;
     const x0 = 56;
     c.lineJoin = "round";
-    c.fillStyle = "#9FD3EE";
-    c.fillText(word, x0 + 7, 187);
-    c.strokeStyle = "#FFFFFF";
-    c.lineWidth = 14;
-    c.strokeText(word, x0, 180);
+    // flat print, one colour, as a factory would screen it
     c.fillStyle = "#3557C8";
     c.fillText(word, x0, 180);
     // the i's dot is a little can, tipping as it drops into the word
@@ -199,7 +200,7 @@ function headerTexture() {
     c.strokeStyle = "#FFFFFF";
     c.lineWidth = 8;
     c.beginPath();
-    c.roundRect(-13, -19, 26, 38, 7);
+    c.roundRect(-13, -19, 26, 38, 3);
     c.stroke();
     c.fillStyle = P.hot;
     c.fill();
@@ -261,20 +262,13 @@ function sideTexture() {
     c.fillRect(0, 0, 700, 1830);
     // the side livery: sky blue rising from the floor in one long wave,
     // a thinner wave above it, white sky with the sparrows' wire on top
+    // straight factory bands, like the front: one broad, one thin above it
     c.fillStyle = P.band;
-    c.beginPath();
-    c.moveTo(0, 1830);
-    c.lineTo(0, 980);
-    c.bezierCurveTo(220, 860, 460, 1120, 700, 900);
-    c.lineTo(700, 1830);
-    c.fill();
-    c.fillStyle = "#8CC8EE";
-    c.beginPath();
-    c.moveTo(0, 930);
-    c.bezierCurveTo(220, 810, 460, 1070, 700, 850);
-    c.lineTo(700, 870);
-    c.bezierCurveTo(460, 1090, 220, 830, 0, 950);
-    c.fill();
+    c.fillRect(0, 1000, 700, 830);
+    c.fillRect(0, 950, 700, 22);
+    // sun has bleached the top of the blue a little
+    c.fillStyle = "rgba(255,255,255,0.12)";
+    c.fillRect(0, 1000, 700, 120);
     c.fillStyle = "#FFFFFF";
     txt(c, "つめた〜い", 350, 1300, 92, "#FFFFFF", "center");
     txt(c, "COLD DRINKS", 350, 1400, 54, "#DDEEFB", "center", 700);

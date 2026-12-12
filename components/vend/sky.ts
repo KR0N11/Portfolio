@@ -26,7 +26,7 @@ export function sky(top: string = P.skyTop, low: string = P.skyLow, stars = 0) {
       void main() {
         float h = clamp(vDir.y, 0.0, 1.0);
         // most of the change happens low down, like a real clear afternoon
-        float t = 1.0 - pow(1.0 - h, 3.2);
+        float t = 1.0 - pow(1.0 - h, 4.6);
         vec3 col = mix(uLow, uTop, t);
         // stars: sparse single cells, fewer near the hazy horizon
         if (uStars > 0.0) {

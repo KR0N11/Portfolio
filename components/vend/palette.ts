@@ -18,7 +18,7 @@ export const P = {
   rice: "#62BC34",
   riceDeep: "#3F9A2C",
   water: "#86AEB4",
-  levee: "#3F7F2E",
+  levee: "#8BA35C",
   grass: "#6DB540",
   asphalt: "#6B7682",
   asphaltShade: "#535E6C",

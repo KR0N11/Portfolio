@@ -57,23 +57,31 @@ function ground() {
         vec3 groundColor(vec2 p) {
           // the irrigation ditch behind the pad: concrete lips, a strip of water
           float dz = p.y + 2.3;
-          if (abs(dz) < 0.42 && p.x < 22.0) return abs(dz) < 0.26 ? mix(uWater, vec3(0.22, 0.32, 0.27), 0.55) * (0.92 + 0.1 * step(0.82, n21(vec2(p.x * 1.5 - uTime * 0.6, 0.0)))) : uConcrete * (0.86 + 0.08 * h21(floor(p * vec2(1.0, 0.0))));
+          if (abs(dz) < 0.42 && p.x < 22.0) {
+            // a U-channel: two pale lips, the shadowed inside wall, a thin line of water
+            if (abs(dz) < 0.13) return mix(uWater, vec3(0.2, 0.28, 0.26), 0.6) * (0.92 + 0.12 * step(0.84, n21(vec2(p.x * 1.5 - uTime * 0.6, 0.0))));
+            if (abs(dz) < 0.3) return uConcrete * vec3(0.62, 0.64, 0.66);
+            return uConcrete * (0.9 + 0.06 * h21(vec2(floor(p.x * 1.0), 0.0)));
+          }
+          // the mown levee between the ditch and the rice
+          if (p.y < -2.72 && p.y > -3.35) return uLevee * (0.92 + 0.14 * n21(p * 2.1));
           // paddies behind the machine's line and across the road
           // the worn dirt where people step off the road to the machine
           vec2 wp = vec2(p.x + 0.1, p.y - 1.5);
           float worn = 1.0 - step(0.55, length(wp * vec2(0.55, 1.6)) + 0.25 * n21(p * 6.0));
-          float paddy = step(p.y, -2.6) + step(9.0, p.y);
-          vec3 g = uGrass * (0.9 + 0.12 * n21(p * 0.45) + 0.04 * h21(floor(p * 3.0)));
+          float paddy = step(p.y, -3.35) + step(9.0, p.y);
+          vec3 g = uGrass * (0.8 + 0.26 * n21(p * 0.22) + 0.1 * n21(p * 0.9) + 0.04 * h21(floor(p * 3.0)));
           // the verge is weeds, not lawn: darker clumps and lighter clover patches
           g *= 0.88 + 0.2 * n21(p * 2.3) * (1.0 - smoothstep(0.3, 0.8, fwidth(p.x * 2.3)));
           g = mix(g, g * vec3(1.12, 1.1, 0.92), step(0.72, n21(p * 0.9 + 3.1)) * 0.6);
-          g = mix(g, vec3(0.56, 0.5, 0.36), worn * 0.7);
+          g = mix(g, g * vec3(0.86, 0.84, 0.72), worn * 0.5);
           if (paddy < 0.5) return g;
-          vec2 cell = vec2(17.0, 11.0);
-          vec2 q = (p + vec2(3.0, 0.4)) / cell;
+          float rowId = floor((p.y + 0.4) / 11.0);
+          vec2 cell = vec2(11.0 + 22.0 * h21(vec2(rowId, 5.0)), 11.0);
+          vec2 q = (p + vec2(3.0 + h21(vec2(rowId, 9.0)) * cell.x, 0.4)) / cell;
           vec2 id = floor(q), f = fract(q);
           vec2 lev = min(f, 1.0 - f) * cell;
-          if (min(lev.x, lev.y) < 0.32) return uLevee * (0.9 + 0.15 * n21(p * 1.7));
+          if (min(lev.x, lev.y) < 0.3) return uLevee * (0.9 + 0.15 * n21(p * 1.7));
           float h = h21(id);
           // each field planted a little differently: the patchwork
           vec3 rice = mix(uRice, uRiceDeep, 0.15 + h * 0.45);
@@ -265,9 +273,11 @@ function hills() {
   const forest: Puff[] = [];
   const tones: [string, string, string][] = [
     ["#5E9A34", "#3C7530", "#22472A"],
-    ["#6FA83C", "#467F33", "#28502C"],
+    ["#7DB443", "#4E8A35", "#2E5A22"],
     ["#4F8C38", "#336A32", "#1E4228"],
+    ["#93BE4E", "#5E9438", "#33602A"],
   ];
+  const SUGI: [string, string, string] = ["#3E6E46", "#2C5538", "#1C3A2A"];
   for (let th = 0; th < Math.PI * 2; th += 0.011) {
     const h = hillHeight(th);
     const rows = Math.max(1, Math.round(h / 9));
@@ -275,15 +285,21 @@ function hills() {
       const t = (k + rnd() * 0.7) / rows;
       const back = R - h * 1.6 * (1 - t);
       const a = th + (rnd() - 0.5) * 0.01;
-      const r = 6 + rnd() * 6;
+      const r = 4 + rnd() * rnd() * 12;
       const x = Math.sin(a) * back, z = -Math.cos(a) * back;
-      const tone = tones[Math.floor(rnd() * 3)];
+      // sugi stands come in patches along the hill: narrow dark spires
+      const stand = Math.sin(th * 7 + 2.1) + 0.5 * Math.sin(th * 23) > 0.9;
+      if (stand) {
+        for (let j = 0; j < 4; j++) forest.push({ x, y: t * h + j * 3.2, z, r: 3.2 - j * 0.6, lit: SUGI[0], mid: SUGI[1], shade: SUGI[2], c: [x, t * h - 2, z] });
+        continue;
+      }
+      const tone = tones[Math.floor(rnd() * 4)];
       // shade by the hillside's facing: centre behind and below the slope
       const cb = back + 60;
       forest.push({ x, y: t * h + r * 0.3, z, r, lit: tone[0], mid: tone[1], shade: tone[2], c: [Math.sin(a) * cb, t * h - 40, -Math.cos(a) * cb] });
     }
   }
-  g.add(puffs(forest, { fog: "#A9C9D6", near: 260, far: 1500, lump: 0.6, edge: 0.32, mass: 1.4 }));
+  g.add(puffs(forest, { fog: "#9FC6DE", near: 140, far: 1150, lump: 0.6, edge: 0.32, mass: 1.4 }));
   return g;
 }
 
@@ -499,6 +515,8 @@ function clouds() {
         const fx = n === 1 ? 0 : i / (n - 1) - 0.5;
         lobe(cx + lean + fx * w * 2 + (rnd() - 0.5) * r * 0.5, y + (rnd() - 0.3) * r * 0.5, cz + (rnd() - 0.5) * r * 0.9, r * (0.85 + rnd() * 0.3));
       }
+      // small bulbs boiling off the sides, so the outline is never a smooth stack
+      for (const side of [-1, 1]) lobe(cx + lean + side * (w + r * 0.7), y + r * (0.2 + rnd() * 0.5), cz, r * (0.4 + rnd() * 0.2));
     }
   };
   // the big one, where the opener looks first and behind the machine's right
@@ -550,6 +568,24 @@ function hamlet(x: number, z: number, rot: number) {
   const roof = gable(11, 7, 3.0, toon("#59616B"));
   roof.position.y = 6.2;
   g.add(roof);
+  // the road side: two floors of windows, the shutter boxes beside them, a porch roof
+  const glass = toon("#3E4A58");
+  const frame = toon("#C9C4B6");
+  for (const [wx, wy, ww] of [[-3.6, 1.6, 2.2], [0.2, 1.6, 2.8], [3.6, 1.6, 1.6], [-3.2, 4.6, 1.8], [0.6, 4.6, 1.8], [3.8, 4.6, 1.2]]) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 1.3, 0.08), frame);
+    f.position.set(wx, wy, 3.52);
+    g.add(f);
+    const w = new THREE.Mesh(new THREE.BoxGeometry(ww, 1.1, 0.1), glass);
+    w.position.set(wx, wy, 3.53);
+    g.add(w);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.3, 0.25), toon("#8C8478"));
+    box.position.set(wx + ww / 2 + 0.4, wy, 3.6);
+    g.add(box);
+  }
+  const porch = new THREE.Mesh(new THREE.BoxGeometry(5, 0.15, 1.4), toon("#59616B"));
+  porch.position.set(-1.5, 2.9, 4.1);
+  porch.rotation.x = 0.18;
+  g.add(porch);
   const barn = new THREE.Mesh(new THREE.BoxGeometry(7, 3.8, 5), toon("#8C7A68"));
   barn.position.set(10, 1.9, 2);
   g.add(barn);
@@ -557,9 +593,17 @@ function hamlet(x: number, z: number, rot: number) {
   barnRoof.position.set(10, 3.8, 2);
   g.add(barnRoof);
   // a vinyl greenhouse: a half pipe of milky plastic
-  const gh = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 12, 14, 1, true, -Math.PI / 2, Math.PI), toon("#E8EEF0"));
-  gh.rotation.z = Math.PI / 2;
-  gh.position.set(-11, 0, 4);
+  const gh = new THREE.Group();
+  const skin = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 12, 16, 1, true, 0, Math.PI), new THREE.MeshToonMaterial({ color: "#E6EEF0", gradientMap: toon(P.body).gradientMap, side: THREE.DoubleSide }));
+  skin.rotation.z = Math.PI / 2;
+  gh.add(skin);
+  for (let i = 0; i <= 6; i++) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(2.22, 0.05, 4, 16, Math.PI), toon("#9AA3AC"));
+    hoop.rotation.y = Math.PI / 2;
+    hoop.position.x = -6 + i * 2;
+    gh.add(hoop);
+  }
+  gh.position.set(-11, 0, 5);
   g.add(gh);
   g.position.set(x, 0, z);
   g.rotation.y = rot;
@@ -758,7 +802,7 @@ function busStop() {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.16, 14), toon(P.concrete));
   base.position.y = 0.08;
   g.add(base);
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.1, 8), toon(P.chromeMid));
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.1, 8), toon("#ECEDEA"));
   post.position.y = 1.1;
   g.add(post);
   const cv = document.createElement("canvas");
@@ -769,17 +813,20 @@ function busStop() {
   c.beginPath();
   c.arc(128, 128, 124, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = "#E0463C";
+  c.strokeStyle = "#2F6FB8";
+  c.lineWidth = 16;
   c.beginPath();
-  c.arc(128, 128, 124, Math.PI, 0);
-  c.fill();
-  c.fillStyle = "#FAFAF6";
-  c.font = `800 52px ${roundFace()}`;
+  c.arc(128, 128, 112, 0, Math.PI * 2);
+  c.stroke();
+  c.fillStyle = "#2F6FB8";
+  c.fillRect(30, 150, 196, 40);
   c.textAlign = "center";
-  c.fillText("BUS", 128, 106);
-  c.fillStyle = "#283A5B";
-  c.font = `800 40px ${roundFace()}`;
-  c.fillText("田ノ上", 128, 190);
+  c.fillStyle = "#1E2228";
+  c.font = `800 62px ${roundFace()}`;
+  c.fillText("田ノ上", 128, 126);
+  c.fillStyle = "#FAFAF6";
+  c.font = `800 28px ${roundFace()}`;
+  c.fillText("バスてい", 128, 180);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   // printed on both faces, with a steel rim, facing the traffic both ways
@@ -866,7 +913,7 @@ export function world() {
   g.add(road());
   g.add(pad());
   g.add(ridgeRing(1500, 70, 60, P.mountainFar, 7));
-  g.add(ridgeRing(900, 40, 45, "#6E9A86", 11));
+  g.add(ridgeRing(900, 40, 45, "#8DB4C0", 11));
   g.add(hills());
   const fixed = new THREE.Group();
   POLES.forEach(([x, z], i) => fixed.add(pole(x, z, i)));

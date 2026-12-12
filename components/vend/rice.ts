@@ -50,9 +50,14 @@ function clumpTexture() {
     const g = Math.min(4, Math.floor((i / 52) * 5 + r() * 0.8));
     // blades fan out from the hill a little, and they all reach about the same height
     const x = 30 + r() * 68;
-    const lean = (x - 64) * 0.9 + (r() - 0.5) * 14;
+    const lean = (x - 64) * 1.5 + (r() - 0.5) * 16;
     const h = 108 + r() * 18;
-    c.fillStyle = greens[g];
+    // each blade darkens to blue-green at its root
+    const grad = c.createLinearGradient(0, 128 - h, 0, 128);
+    grad.addColorStop(0, greens[g]);
+    grad.addColorStop(0.55, greens[Math.max(0, g - 1)]);
+    grad.addColorStop(1, "#24602C");
+    c.fillStyle = grad;
     c.beginPath();
     c.moveTo(x - 2.4, 128);
     c.quadraticCurveTo(x + lean * 0.4, 128 - h * 0.6, x + lean, 128 - h);
@@ -65,10 +70,15 @@ function clumpTexture() {
 }
 
 /** is this ground point planted? Same grid as the ground shader's paddies. */
+const h21 = (x: number, y: number) => {
+  const v = Math.sin(x * 41.3 + y * 289.1) * 43758.5453;
+  return v - Math.floor(v);
+};
 function planted(x: number, z: number) {
-  if (!(z < -2.9 || z > 9.4)) return false;
-  const cx = 17, cz = 11;
-  const qx = (x + 3) / cx, qz = (z + 0.4) / cz;
+  if (!(z < -3.45 || z > 9.4)) return false;
+  const row = Math.floor((z + 0.4) / 11);
+  const cx = 11 + 22 * h21(row, 5), cz = 11;
+  const qx = (x + 3 + h21(row, 9) * cx) / cx, qz = (z + 0.4) / cz;
   const fx = qx - Math.floor(qx), fz = qz - Math.floor(qz);
   const lev = Math.min(Math.min(fx, 1 - fx) * cx, Math.min(fz, 1 - fz) * cz);
   return lev > 0.6;
@@ -80,11 +90,11 @@ export function rice(opts: { x0: number; x1: number; z0: number; z1: number }) {
   // planted by machine: hills 0.3 m apart in rows 0.3 m apart, one height
   for (let z = opts.z0; z < opts.z1; z += 0.3) {
     for (let x = opts.x0; x < opts.x1; x += 0.3) {
-      const px = x + (r() - 0.5) * 0.04, pz = z + (r() - 0.5) * 0.03;
+      const px = x + (r() - 0.5) * 0.08, pz = z + (r() - 0.5) * 0.06;
       if (planted(px, pz)) spots.push([px, pz, 0.95 + r() * 0.08]);
     }
   }
-  return cards(spots, clumpTexture(), 0.5, 0.66, r);
+  return cards(spots, clumpTexture(), 0.5, 0.5, r);
 }
 
 /** low weeds scattered over the verges: rects to fill, avoiding nothing else */

@@ -31,6 +31,8 @@ export type Light = {
   /** extra darkening for the unlit mountains and the clouds (1 = none) */
   ridge: number;
   cloud: number;
+  /** what colour the sun paints the clouds */
+  cloudTint: string;
 };
 
 const L: Record<TimeName, Light> = {
@@ -53,6 +55,7 @@ const L: Record<TimeName, Light> = {
     pool: 0,
     ridge: 1,
     cloud: 1,
+    cloudTint: "#FFF7EE",
   },
   // high summer, early afternoon: the reference photos' cyan sky and white light
   day: {
@@ -73,26 +76,28 @@ const L: Record<TimeName, Light> = {
     pool: 0,
     ridge: 1,
     cloud: 1,
+    cloudTint: "#FFFFFF",
   },
   // the sun nearly flat, everything warm on one side
   golden: {
     name: "golden",
-    skyTop: "#5FA3D6",
+    skyTop: "#5A9FD8",
     skyLow: "#F4C27E",
     haze: "#E9CDA0",
     fog: [55, 560],
     hemiSky: "#8DB4DE",
     hemiGround: "#A9BC7E",
     hemi: 1.0,
-    sunColor: "#FFCB92",
+    sunColor: "#FFD9B4",
     sun: 2.6,
-    sunDir: [-0.95, 0.2, 0.22],
+    sunDir: [-0.88, 0.34, 0.32],
     tint: "#FFE3C2",
     stars: 0,
     lamp: 0,
     pool: 0,
     ridge: 1,
     cloud: 1,
+    cloudTint: "#FFDDB8",
   },
   // after sunset: an orange band low, deep blue high, no shadows to speak of
   dusk: {
@@ -102,7 +107,7 @@ const L: Record<TimeName, Light> = {
     haze: "#7D8AA6",
     fog: [50, 520],
     hemiSky: "#7F94C8",
-    hemiGround: "#8FA486",
+    hemiGround: "#4A4030",
     hemi: 1.25,
     sunColor: "#FFB08A",
     sun: 0.85,
@@ -112,7 +117,8 @@ const L: Record<TimeName, Light> = {
     lamp: 1,
     pool: 0.35,
     ridge: 0.8,
-    cloud: 0.95,
+    cloud: 0.85,
+    cloudTint: "#F6B892",
   },
   // the machine is the only lit thing for a kilometre
   night: {
@@ -132,7 +138,8 @@ const L: Record<TimeName, Light> = {
     lamp: 1,
     pool: 1,
     ridge: 0.34,
-    cloud: 0.38,
+    cloud: 0.24,
+    cloudTint: "#8E9AC4",
   },
 };
 
