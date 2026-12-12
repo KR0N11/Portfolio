@@ -122,17 +122,24 @@ function lowerTexture() {
     txt(c, "Ping Chun Lui", 28, 116, 40, "#283A5B");
     txt(c, "tap for contact & about", 28, 162, 26, P.plinth, "left", 700);
     c.restore();
-    // a peeled sticker's ghost, one torn corner
-    c.fillStyle = "rgba(255,255,255,0.2)";
+    // the coin sticker every machine has, sun-faded, one corner lifting
+    c.save();
+    c.translate(650, 140);
+    c.rotate(0.02);
+    c.fillStyle = "#FAF6E8";
+    c.fillRect(0, 0, 200, 92);
+    c.strokeStyle = P.hot;
+    c.lineWidth = 4;
+    c.strokeRect(6, 6, 188, 80);
+    txt(c, "500円玉", 100, 44, 30, P.hot, "center");
+    txt(c, "つかえます", 100, 76, 22, "#283A5B", "center", 700);
+    c.fillStyle = "#DCD6C2";
     c.beginPath();
-    c.moveTo(640, 150);
-    c.lineTo(860, 150);
-    c.lineTo(860, 240);
-    c.lineTo(668, 240);
-    c.lineTo(640, 206);
+    c.moveTo(200, 70);
+    c.lineTo(200, 92);
+    c.lineTo(178, 92);
     c.fill();
-    c.fillStyle = "rgba(180,170,150,0.35)";
-    c.fillRect(646, 136, 10, 10);
+    c.restore();
     // rust along the splash line and round the bottom corners
     const rust = (x: number, y: number, r: number, a: number) => {
       c.fillStyle = `rgba(184,113,74,${a})`;
