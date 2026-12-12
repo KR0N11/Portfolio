@@ -16,7 +16,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Cart from "@/components/Cart";
 import { CON_H, CON_W, ConsoleBack, ConsoleFront, HOUSING, LIP_Y, SCREEN } from "@/components/Console";
 import Sprite, { SPRITES } from "@/components/Sprite";
@@ -478,7 +478,7 @@ export default function Works() {
           {sw && (
             <div className={s.caption} data-hidden={screen !== "play"}>
               {sw.recording}
-              {sw.hasVideo && <span className={s.zoomHint}> · click the screen to enlarge</span>}
+              {sw.hasVideo && <span className={s.zoomHint}> · </span>}
             </div>
           )}
 
@@ -492,7 +492,14 @@ export default function Works() {
               </ul>
               <p className={s.stack}>
                 <span>Built with</span>
-                {w.stack.join(" · ")}
+                {w.stack.map((t, i) => (
+                  <Fragment key={t}>
+                    <span className={s.stackItem}>
+                      {t}
+                      {i < w.stack.length - 1 ? "\u00a0·" : ""}
+                    </span>{" "}
+                  </Fragment>
+                ))}
               </p>
               {w.note && (
                 <p className={s.note}>
