@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, Jersey_15 } from "next/font/google";
+import { IBM_Plex_Sans, Jersey_15, M_PLUS_Rounded_1c } from "next/font/google";
 import DevNotes from "@/components/DevNotes";
 import SiteBar from "@/components/SiteBar";
 import Veil from "@/components/Veil";
@@ -12,6 +12,14 @@ const pixel = Jersey_15({
   variable: "--font-pixel",
   subsets: ["latin"],
   weight: "400",
+});
+
+/* The machine's face: labels, tags, the wordmark. Heavy weights only. */
+const round = M_PLUS_Rounded_1c({
+  variable: "--font-round",
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  preload: false,
 });
 
 /* Anything meant to be read as a sentence. */
@@ -71,7 +79,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${pixel.variable} ${read.variable}`}>
+    <html lang="en" className={`${pixel.variable} ${read.variable} ${round.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
         {children}
