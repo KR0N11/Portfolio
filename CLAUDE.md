@@ -1,9 +1,11 @@
 # Portfolio (pingchunlui.ca)
 
-My personal site, in pixel art. Next.js 16 static export (`output: "export"`,
-`trailingSlash: true`), React 19, CSS modules, no UI library. GitHub Pages
-deploys it through `.github/workflows/nextjs.yml`. A push to `main` goes live
-right away, so every push is a release.
+My personal site: "pingdrop", a vending machine by a road through rice
+fields, drawn live with three.js. Every can is a project, a job or a pastime.
+Next.js 16 static export (`output: "export"`, `trailingSlash: true`),
+React 19, CSS modules, three.js (no react-three-fiber). GitHub Pages deploys
+it through `.github/workflows/nextjs.yml`. A push to `main` goes live right
+away, so every push is a release.
 
 ## Commands
 ```bash
@@ -16,36 +18,33 @@ There are no tests and no lint script. The check before every commit is:
 `npm run dev` at desktop width and at 390px.
 
 ## Layout
-- `app/page.tsx` Gate (sword pull), `app/road/` grace menu, `app/profile/`
-  About, `app/works/` projects.
-- `components/DotGate.tsx` draws the Gate as a dot matrix (WebGL2): one round
-  dot per art pixel, the knight's frames included. The shaders and particles
-  are in `components/dotgate/`. Without WebGL2 the Gate falls back to
-  `LivingImage` + `Knight`.
-- `components/Knight.tsx` plays the knight's sprite sheet. `LivingImage.tsx`
-  draws the Gate's fallback scene with WebGL. `DepthScene.tsx` draws the grace
-  scene (`/road/`) as the same dot matrix, with depth parallax; without WebGL
-  the plain picture stays up.
-- `app/works/page.tsx` is the cartridge page: a rack of carts and a console
-  you put them into. The carts are hand-typed character grids in
-  `lib/carts.ts` (24 x 30 art px each; icons 16 x 12). Edit the grids there,
-  never generate them. The console is `components/Console.tsx` (rects on the
-  same grid). `--c` is the page's own pixel size (4 / 3 / 2 px).
-- Leaving the road runs `mosaicOut()` from `DepthScene.tsx`: the dot grid
-  coarsens into square blocks, then the Veil comes up fast.
-- `components/DevNotes.tsx`: the debug screen (press `` ` ``, F3 or `?debug`)
-  and the knight printed in the DevTools console. Every number on the debug
-  screen is measured live; scenes report their dot count through `lib/stats.ts`.
+- `app/page.tsx` the only real page: gathers photos from `public/profile/`
+  at build time and renders `components/vend/Pingdrop.tsx`.
+- `app/road/`, `app/works/`, `app/profile/` are the old site's addresses.
+  Each is a tiny page that forwards to `/` (profile goes to `/#/p/operator`),
+  because a static host can't send a real redirect. `components/Moved.tsx`.
+- `components/vend/`, read in this order:
+  - `Pingdrop.tsx` the page: canvas, name plate, the taped price-list menu,
+    the label panel (an opened can), sound button, hash routing `#/p/<slug>`.
+    Falls back to the plain list when there is no WebGL.
+  - `engine.ts` renderer, lights, camera, frame loop, picking.
+  - `director.ts` the camera: opener (a gust from the clouds to the machine),
+    front, buying a can (drop, flap, hold it up, tab), reading, putting it back.
+  - `daylight.ts` five looks picked from the visitor's clock
+    (morning, day, golden, dusk, night). `?t=night` forces one.
+  - `machine.ts` the machine and its cans; `labels.ts` draws every can label
+    on a canvas; `items.ts` which can is which.
+  - `world.ts` ground, road, poles, trees, clouds, props; `puff.ts` the
+    painted tree/cloud shader; `grass.ts`, `sky.ts`, `toon.ts`, `bake.ts`
+    (merges static meshes so they cost a few draw calls).
+  - `sound.ts` all sound is synthesised (no files): cicadas, higurashi at
+    dusk, frogs at night, the clunk and the fizz. Off until clicked.
+  - `palette.ts` every colour, from the art bible.
+- `?op=3.9` holds the opener at that second (for screenshots).
 - `lib/content.ts` holds all site copy. Change words there, not in pages.
-- `public/art/` scene art and sprite sheets, `public/clips/<slug>/` project
-  recordings, `public/pixel/` 9-slice frames.
-- The knight's sprite sheet is built by scripts outside this repo
-  (`~/Downloads/sword_pull/rig/build3.py`). Don't hand-edit the PNG.
-- The dot Gate's art (`gate-dots*.png`, `gate-knight-winged*.png`) and
-  `components/dotgate/frames.ts` are generated from `gate.png` and
-  `gate-knight-yank.png` by `~/Downloads/Portfolio_ascii/build/build_gate_assets.py <repo>`.
-  It draws the helmet wing and the steel sword onto every frame. Don't
-  hand-edit its outputs; change the script and run it again.
+- `public/clips/<slug>/` project recordings, `public/profile/` photos.
+- Icons (`app/icon.png`, `apple-icon.png`, `favicon.ico`) are the machine's
+  front drawn on a 32 grid; `public/og-pingdrop.jpg` is a frame of the scene.
 
 ## How a change gets made
 One change = one branch in its own worktree, merged into `main` with a
@@ -76,16 +75,14 @@ git worktree remove ../Portfolio-<slug>
 
 ## Design rules
 These come from versions I rejected.
-- Keep the original key-art knight. Never redraw, rotate, stretch or
-  "clean up" his pixels with an algorithm. He only moves in whole pixels.
+- Rural Japan, late July, 2006. Light and clean, not anime, not lofi
+  wallpaper. Shadows are lilac, never black.
 - Art must look hand-made. Failures so far: global dither (screen door), mode
   filters (camouflage), glow, gold gradients, template layouts, serif
-  monogram icons.
-- Pixel grid: `--px` is 4px, 2px on phones (`max-width: 640px` or short
-  landscape). Textures sample with `NEAREST` and snap to the art grid.
-- Fonts: Jersey 15 for titles and menus, lowercase only (its capital S reads
-  as B). The Projects page sets its paragraphs in Jersey too (Plex looked like
-  "basic text" there). IBM Plex Sans for paragraphs elsewhere.
+  monogram icons. Light at night is flat shapes, never a soft halo.
+- No real brands, no scenes copied from a specific anime or game.
+- Fonts: M PLUS Rounded 1c (700/800) for anything printed on the machine
+  and the menus; IBM Plex Sans for paragraphs.
 - Before showing me any visual change, even a favicon, run two independent
   reviews: one for design quality, one for "does this look generic or
   AI-made?" Give the reviewers my past reactions word for word. Fix and repeat
@@ -101,9 +98,9 @@ These come from versions I rejected.
 - Don't add `static_site_generator: next` back to the configure-pages step.
   It rewrites next.config, drops `trailingSlash`, and every subpage 404s.
 - When you replace an image that browsers may have cached, give it a new file
-  name (that's why the sheet is `gate-knight-yank.png`).
+  name (that's why the share image is `og-pingdrop.jpg`).
 - After a deploy, check that `/`, `/road/`, `/profile/` and `/works/` all
-  return 200 on https://pingchunlui.ca.
+  return 200 (the last three forward to `/`) on https://pingchunlui.ca.
 
 ## Git
 - Commit author: `Ping <129549223+KR0N11@users.noreply.github.com>`.
