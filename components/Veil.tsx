@@ -10,9 +10,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 
 type Tone = "gold" | "dark";
-type State = { up: boolean; tone: Tone; href: string | null };
+type State = { up: boolean; tone: Tone; href: string | null; rise: number };
 
-let state: State = { up: false, tone: "dark", href: null };
+let state: State = { up: false, tone: "dark", href: null, rise: 900 };
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {
   state = { ...state, ...next };
@@ -25,9 +25,10 @@ const subscribe = (l: () => void) => {
 
 const RISE_MS = 900;
 
-export function passThrough(href: string, tone: Tone = "dark") {
+/** `rise`: how long the veil takes to cover the page; shorter when the scene has already gone dark. */
+export function passThrough(href: string, tone: Tone = "dark", rise = RISE_MS) {
   if (state.href) return;
-  set({ up: true, tone, href });
+  set({ up: true, tone, href, rise });
 }
 
 /* Called by a page once it has painted, so the veil can fall. */
@@ -52,7 +53,7 @@ export default function Veil() {
       set({ href: null });
       // Fallback in case the next page never reports in.
       window.setTimeout(() => set({ up: false }), 1400);
-    }, RISE_MS);
+    }, s.rise);
     return () => window.clearTimeout(t);
   }, [s.href, router]);
 
@@ -65,7 +66,8 @@ export default function Veil() {
         zIndex: 100,
         pointerEvents: s.up ? "auto" : "none",
         opacity: s.up ? 1 : 0,
-        transition: `opacity ${s.up ? RISE_MS : 1100}ms ease`,
+        // After a mosaic exit (a short rise) the page comes up in hard steps too.
+        transition: s.up ? `opacity ${s.rise}ms ease` : s.rise < 300 ? "opacity 360ms steps(3, end)" : "opacity 1100ms ease",
         background: s.tone === "gold" ? "#f1ead8" : "#05090c",
       }}
     />

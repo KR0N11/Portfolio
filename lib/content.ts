@@ -78,7 +78,7 @@ export const profile = {
       alts: ["Rainbow Six Siege clip, aiming down a hallway"],
       ratios: [16 / 9],
       name: "Games",
-      line: "Peak Emerald on Siege. (Rather be a Siege player than a League gooner.)",
+      line: "Emerald on Siege, 'cause all I see is green, babyyy.",
     },
     {
       slug: "anime",
@@ -86,7 +86,6 @@ export const profile = {
       ratios: [1],
       name: "Manga & Anime",
       list: ["Frieren: Beyond Journey's End", "KonoSuba", "Jujutsu Kaisen"],
-      also: "Also: the Fate series and Rampart of Ice.",
     },
   ] as {
     slug: string;

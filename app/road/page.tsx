@@ -10,7 +10,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import DepthScene from "@/components/DepthScene";
+import DepthScene, { mosaicOut } from "@/components/DepthScene";
 import Motes from "@/components/Motes";
 import Sprite, { POINTER_COLORS, SPRITES } from "@/components/Sprite";
 import { arrived, passThrough } from "@/components/Veil";
@@ -143,7 +143,9 @@ export default function Road() {
     }
     if (leaving) return;
     setLeaving(true);
-    passThrough(e.href, "dark");
+    // The scene breaks into ever bigger dots and goes dark, then the page changes.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) passThrough(e.href, "dark");
+    else mosaicOut().then(() => passThrough(e.href, "dark", 120));
   };
 
   useEffect(() => {

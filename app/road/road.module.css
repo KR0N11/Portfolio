@@ -10,9 +10,18 @@
   inset: 0;
   transition: filter 900ms steps(4);
 }
-/* Leaving: the scene dims in a few hard steps; no zoom, which would smear the pixels. */
-.road[data-leaving="true"] .scene {
-  filter: brightness(0.5);
+/* Leaving: the scene itself breaks up into bigger dots and goes dark (DepthScene's
+   mosaicOut); the menu and prompts blink out in two hard steps first. */
+.road[data-leaving="true"] .side,
+.road[data-leaving="true"] .help,
+.road[data-leaving="true"] .keys {
+  opacity: 0 !important;
+  transition: opacity 140ms steps(2, end) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .road[data-leaving="true"] .scene {
+    filter: brightness(0.5);
+  }
 }
 
 /* The prompts carry their own pixel shadow and panels, so the art is left undimmed. */

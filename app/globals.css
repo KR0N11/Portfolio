@@ -420,3 +420,39 @@ kbd {
 .lost a:hover {
   color: var(--acc-hi);
 }
+
+/* The debug screen (components/DevNotes.tsx): each line on its own dark block,
+   the way Minecraft's F3 screen sits over the world. */
+.debug {
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-family: var(--pixel);
+  font-size: 20px;
+  line-height: 24px;
+  color: var(--fg);
+  pointer-events: none;
+}
+.debug > div {
+  padding: 0 6px;
+  background: rgba(4, 9, 13, 0.82);
+  white-space: nowrap;
+}
+.debug span {
+  color: var(--dim);
+}
+.debug .debug-hint {
+  margin-top: 4px;
+  color: var(--dim);
+}
+@media (max-width: 640px) {
+  .debug {
+    font-size: 16px;
+    line-height: 20px;
+  }
+}

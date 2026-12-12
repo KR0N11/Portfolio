@@ -1,11 +1,26 @@
+/*
+  Projects as cartridges. --c is this page's art pixel: every cartridge, the
+  console and every move snaps to it. 4px on wide screens, 3px in between,
+  2px on phones. (--cpx is the same number without the unit, for the script.)
+*/
 .page {
+  --c: 4px;
+  --cpx: 4;
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   padding-bottom: 288px;
 }
+@media (max-width: 1379px) {
+  .page {
+    --c: 3px;
+    --cpx: 3;
+  }
+}
 @media (max-width: 640px) {
   .page {
+    --c: 2px;
+    --cpx: 2;
     padding-bottom: 144px;
   }
 }
@@ -14,39 +29,18 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    "side detail"
-    "names detail";
-  gap: 0 clamp(28px, 4vw, 64px);
-  padding: clamp(96px, 13vh, 120px) var(--gutter) 64px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0 clamp(28px, 4vw, 56px);
+  padding: clamp(88px, 11vh, 104px) var(--gutter) 64px;
 }
 
-/* The heading and the list read as one pixel panel: the top half and the
-   bottom half of the same frame. */
-.side,
-.menu {
-  border-style: solid;
-  border-image: url(/pixel/win.png) 6 fill / calc(6 * var(--px)) / 0 stretch;
-  image-rendering: pixelated;
-  border-width: calc(6 * var(--px));
-  padding: 0 calc(5 * var(--px));
-}
+/* The rack: a tray of the console's charcoal plastic with a recess per
+   cartridge. The heading and the hint sit on the page above it. */
 .side {
-  grid-area: side;
-  align-self: start;
-  border-bottom-width: 0;
-  border-image-width: calc(6 * var(--px)) calc(6 * var(--px)) 0;
-  padding-top: calc(4 * var(--px));
-  padding-bottom: 4px;
+  position: sticky;
+  top: 24px;
 }
-
-/* Phones only: a jump to the list, which sits after the selected project. */
-.jump {
-  display: none;
-}
-
 .heading {
   margin: 0;
   font-size: 40px;
@@ -55,116 +49,352 @@
   color: var(--fg);
 }
 .sub {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
+  max-width: calc(4 * 26 * var(--c) + 3 * 4 * var(--c));
   font-size: 20px;
-  line-height: 28px;
+  line-height: 24px;
   color: var(--dim);
 }
-
-.menu {
-  grid-area: names;
-  align-self: start;
-  border-top-width: 0;
-  border-image-width: 0 calc(6 * var(--px)) calc(6 * var(--px));
-  padding-top: 12px;
-  padding-bottom: calc(4 * var(--px));
-}
-.names {
+.rack {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, calc(26 * var(--c)));
+  gap: calc(3 * var(--c)) calc(4 * var(--c));
+  width: max-content;
+  margin: 20px 0 0;
+  padding: calc(4 * var(--c)) calc(4 * var(--c)) calc(3 * var(--c));
+  background: #36373c;
+  box-shadow:
+    inset 0 var(--c) 0 #5a5c63,
+    inset var(--c) 0 0 #46484e,
+    inset 0 calc(-2 * var(--c)) 0 #1b1c1f,
+    inset calc(-1 * var(--c)) 0 0 #26272b,
+    0 0 0 var(--c) #0a0b0d;
 }
-.names button {
-  position: relative;
+.slot {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   width: 100%;
-  padding: 10px 0 10px 36px;
+  padding: 0;
   background: none;
   border: 0;
-  cursor: pointer;
-  text-align: left;
-  font-size: 24px;
-  line-height: 32px;
+  cursor: grab;
   color: var(--fg);
+  font: inherit;
+  touch-action: manipulation;
 }
-.names button span {
+/* The slot itself: a dark hole with a shaded lip; the cartridge stands in it. */
+/* Pressed into the tray: dark on the top and left, lit on the bottom and right,
+   with a pin socket in the floor that shows when the cartridge is out. */
+.recess {
+  position: relative;
+  display: block;
+  width: calc(26 * var(--c));
+  height: calc(32 * var(--c));
+  background: #121316;
+  box-shadow:
+    inset 0 var(--c) 0 #050708,
+    inset var(--c) 0 0 #0a0b0d,
+    0 var(--c) 0 0 #5a5c63,
+    var(--c) 0 0 0 #46484e;
+}
+.recess::after {
+  content: "";
+  position: absolute;
+  left: calc(5 * var(--c));
+  bottom: var(--c);
+  width: calc(16 * var(--c));
+  height: calc(2 * var(--c));
+  background: repeating-linear-gradient(90deg, #6b5632 0 var(--c), #050708 var(--c) calc(2 * var(--c)));
+}
+.recess .cart {
+  z-index: 1;
+  position: absolute;
+  left: var(--c);
+  bottom: 0;
+  width: calc(24 * var(--c));
+  height: calc(30 * var(--c));
+  transition: transform 120ms steps(2, end);
+}
+.slot:hover .recess .cart {
+  transform: translateY(calc(-2 * var(--c)));
+}
+/* A cartridge that's out leaves its shape behind, faintly, like dust. */
+.slot[data-out="true"] .recess .cart {
+  opacity: 0.1;
+  filter: grayscale(1);
+  transform: none;
+}
+.slot:focus-visible {
+  outline: none;
+}
+.slot:focus-visible .recess {
+  outline: var(--c) solid var(--acc);
+  outline-offset: var(--c);
+}
+.label {
   font-size: 20px;
+  text-shadow: 0 2px 0 #0a0b0d;
+  line-height: 24px;
   color: var(--dim);
   white-space: nowrap;
 }
-.names button:hover,
-.names button[data-on="true"],
-.names button[data-on="true"] span {
+.slot[aria-current="true"] .label,
+.slot:hover .label {
   color: var(--acc);
 }
-.names button:focus-visible {
-  outline: var(--px) solid var(--acc);
-  outline-offset: 0;
+
+/* Button prompts under the rack, only where there's likely a keyboard. */
+.keys {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 20px;
+  font-size: 20px;
+  color: var(--fg);
 }
-.cursor {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  margin-top: -22px;
-  animation: nudge 0.8s steps(1) infinite;
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
+  .keys {
+    display: flex;
+  }
+}
+.keys span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .detail {
-  grid-area: detail;
   min-width: 0;
-  max-width: 900px;
   text-shadow: var(--drop);
 }
-.frame {
+
+/* The console. Layers, back to front: the slot's mouth, the seated cartridge,
+   the console body, the screen. */
+.deck {
   position: relative;
-  margin-top: 24px;
-  aspect-ratio: 16 / 10;
-  background: #050708;
+  width: calc(176 * var(--c));
+  max-width: 100%;
   text-shadow: none;
+}
+.layer,
+.layerFront,
+.layerFill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.layer {
+  height: auto;
+  z-index: 1;
+}
+.layerFront {
+  bottom: 0;
+  height: auto;
+  z-index: 3;
+}
+.seat {
+  position: absolute;
+  z-index: 2;
+}
+.seatInner,
+.seatInner .cart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.screen {
+  position: absolute;
+  z-index: 4;
+  overflow: hidden;
+  background: #050708;
 }
 .media {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  animation: fadein 400ms steps(4);
+  object-fit: cover;
+  object-position: top center;
 }
-@keyframes fadein {
+/* Sisyphus is a very wide wall of emulators: show all of it. */
+.screen[data-fit="contain"] .media {
+  object-fit: contain;
+}
+.enlarge {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: zoom-in;
+}
+.enlarge:focus-visible {
+  outline: var(--c) solid var(--acc);
+  outline-offset: calc(-1 * var(--c));
+}
+.zoomHint::after {
+  content: "click the screen to enlarge";
+}
+@media (hover: none) {
+  .zoomHint::after {
+    content: "tap the screen to enlarge";
+  }
+}
+.zoomHint {
+  color: var(--bone-dim);
+}
+/* The recording, full size, over a dark page. */
+.big {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: #04090d;
+  cursor: zoom-out;
+  animation: bigIn 120ms steps(2, end) both;
+}
+@keyframes bigIn {
   from {
     opacity: 0;
   }
 }
+.bigVideo {
+  max-width: min(1600px, calc(100% - 32px));
+  max-height: calc(100vh - 180px);
+  max-height: calc(100dvh - 180px);
+  background: #050708;
+  box-shadow:
+    0 0 0 8px #36373c,
+    0 -4px 0 8px #5a5c63,
+    0 4px 0 8px #1b1c1f,
+    0 0 0 12px #0a0b0d;
+  cursor: auto;
+}
+.bigHint {
+  margin: 0;
+  max-width: 90ch;
+  font-size: 20px;
+  line-height: 26px;
+  color: var(--fg);
+  text-align: center;
+}
+.bigHint span {
+  color: var(--dim);
+}
 /* Light-mode recordings are toned down so they don't glare on the dark page. */
-.frame[data-bright="true"] .media {
+.screen[data-bright="true"] .media {
   filter: brightness(0.8) contrast(0.95);
 }
+/* Boot: the cartridge's colour fills the screen top to bottom in hard bands,
+   then its title card. */
+.boot {
+  position: absolute;
+  inset: 0;
+  background: var(--shell-s);
+  animation: wipe 260ms steps(5, end) both;
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.bootTitle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4 * var(--c));
+  font-size: calc(14 * var(--c));
+  line-height: 1;
+  color: var(--fg);
+  text-shadow: 0 var(--c) 0 var(--shell-s);
+}
+.bootCart {
+  width: calc(48 * var(--c));
+  height: calc(60 * var(--c));
+  animation: drop 240ms steps(4, end) both;
+}
+@keyframes drop {
+  from {
+    transform: translateY(calc(-8 * var(--c)));
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+.flyer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  width: calc(24 * var(--c));
+  height: calc(30 * var(--c));
+  visibility: hidden;
+  pointer-events: none;
+}
+.flyer .cart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.caption[data-hidden="true"] {
+  visibility: hidden;
+}
+.head {
+  margin-bottom: calc(2 * var(--c));
+}
+.head .name {
+  font-size: 48px;
+}
+.head .kind {
+  margin-top: 4px;
+}
+.manual {
+  margin-top: 24px;
+  max-width: calc(176 * var(--c));
+}
+
 /* The project in one sentence, between its name and its recording. */
-/* Sentences are set to be read: no pixel face, no pixel shadow. */
+/* The manual is set in the same pixel face as the rest of the page, with its
+   hard drop shadow, a size up from the menus so whole sentences stay easy to read. */
 .lede,
 .note,
 .caption,
 .stack,
-.what li {
-  font-family: var(--read);
-  text-shadow: none;
-  -webkit-font-smoothing: antialiased;
+.what li,
+.bigHint {
+  font-family: var(--pixel);
+  text-shadow: var(--drop);
+  -webkit-font-smoothing: none;
 }
 .lede {
   margin: 16px 0 0;
   max-width: 62ch;
-  font-size: 20px;
-  line-height: 32px;
+  font-size: 26px;
+  line-height: 34px;
   color: var(--fg);
 }
 .note {
   margin: 20px 0 0;
   max-width: 68ch;
-  font-size: 16px;
-  line-height: 25px;
+  font-size: 20px;
+  line-height: 28px;
   color: var(--dim);
 }
 .note span {
@@ -180,8 +410,8 @@
 .caption {
   margin-top: 12px;
   max-width: 68ch;
-  font-size: 15px;
-  line-height: 24px;
+  font-size: 20px;
+  line-height: 26px;
   color: var(--dim);
 }
 
@@ -198,7 +428,7 @@
 .name {
   margin: 0;
   font-weight: 400;
-  font-size: clamp(56px, 5.6vw, 80px);
+  font-size: 56px;
   line-height: 1;
   color: var(--acc);
   text-shadow: var(--outline);
@@ -229,11 +459,12 @@
   padding: 12px 0;
   border-top: var(--px) solid rgba(159, 184, 178, 0.35);
   border-bottom: var(--px) solid rgba(159, 184, 178, 0.35);
-  font-size: 16px;
-  line-height: 26px;
+  font-size: 20px;
+  line-height: 28px;
   color: var(--fg);
 }
-.stack span {
+.stack > span:first-child {
+  white-space: nowrap;
   margin-right: 14px;
   color: var(--dim);
 }
@@ -246,109 +477,176 @@
   position: relative;
   max-width: 68ch;
   padding: 6px 0 6px 24px;
-  font-size: 18px;
-  line-height: 29px;
+  font-size: 22px;
+  line-height: 28px;
   color: var(--fg);
 }
 .what li::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 16px;
+  top: 13px;
   width: 8px;
   height: 8px;
   background: var(--acc);
   box-shadow: 0 var(--px) 0 var(--ink);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
+  /* One column: the name, the console, the rack, then the manual. */
   .layout {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     padding-top: 100px;
   }
   .detail {
-    scroll-margin-top: 16px;
+    display: contents;
   }
-  /* The list moves below the project, so the two halves each get a full frame. */
-  .side,
-  .menu {
-    border-width: calc(6 * var(--px));
-    border-image-width: calc(6 * var(--px));
-    padding: calc(3 * var(--px)) calc(4 * var(--px));
+  .head {
+    order: 0;
   }
-  .menu {
-    margin-top: 36px;
-  }
-}
-
-/* Button prompts under the menu, as the game puts them under a list.
-   Only where there's likely a keyboard. */
-.keys {
-  display: none;
-  gap: 20px;
-  margin-top: 16px;
-  font-size: 20px;
-  color: var(--fg);
-}
-@media (hover: hover) and (pointer: fine) and (min-width: 721px) {
-  .keys {
-    display: flex;
-  }
-}
-.keys span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Phones: one column in page order: heading, the selected project, then the list. */
-@media (max-width: 720px) {
-  .layout {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-  .detail {
-    margin-top: 30px;
-  }
-  .menu {
-    align-self: stretch;
-    margin-top: 36px;
-    scroll-margin-top: 16px;
+  .deck {
+    order: 1;
+    align-self: center;
+    margin-top: 8px;
   }
   .side {
-    align-self: stretch;
+    order: 2;
+    position: static;
+    align-self: center;
+    margin-top: 28px;
   }
-  .names button {
-    font-size: 22px;
+  .caption {
+    order: 3;
+    margin-top: 24px;
   }
-  .names button span {
-    font-size: 18px;
+  .manual {
+    order: 4;
+  }
+  .rack {
+    grid-template-columns: repeat(4, calc(26 * var(--c)));
+  }
+  .sub {
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .rack {
+    column-gap: calc(8 * var(--c));
+  }
+  .label {
+    font-size: 16px;
+    line-height: 20px;
   }
   .name {
-    font-size: 56px;
+    font-size: 44px;
   }
-  .lede,
+  .lede {
+    margin-top: 12px;
+    font-size: 22px;
+    line-height: 28px;
+  }
   .what li {
-    font-size: 17px;
-    line-height: 27px;
+    font-size: 20px;
+    line-height: 26px;
   }
-  /* The bullets carry the depth; on a phone they come before the stack line. */
-  .info {
-    display: flex;
-    flex-direction: column;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot,
+  .bootCart,
+  .recess .cart {
+    animation: none;
+    transition: none;
   }
-  .stack {
-    order: 2;
+}
+
+/* Between cartridges the screen says so, the way old consoles did. */
+.noCart {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: calc(8 * var(--c));
+  color: #3c4a4e;
+  text-shadow: none;
+  animation: blink 900ms steps(1, end) infinite;
+}
+@keyframes blink {
+  50% {
+    color: #26302f;
   }
-  .note {
-    order: 3;
+}
+@media (max-width: 1080px) {
+  .rack {
+    width: calc(176 * var(--c));
+    max-width: 100%;
+    justify-content: space-between;
   }
-  .jump {
-    display: inline-block;
-    margin-left: 12px;
-    padding: 6px 0;
-    color: var(--acc);
-    text-decoration: none;
-  }
+}
+
+/* While a cartridge is swapping, the old name dims until the new one boots. */
+.head[data-swapping="true"] {
+  opacity: 0.35;
+  transition: opacity 120ms steps(2, end);
+}
+.bigWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 28px;
+  max-width: min(1600px, calc(100% - 32px));
+  cursor: auto;
+}
+.bigWrap .bigVideo {
+  max-width: 100%;
+  cursor: pointer;
+}
+.bigBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bigPlay {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  color: var(--fg);
+  background: #b84a32;
+  box-shadow:
+    inset 0 4px 0 #e07a5c,
+    inset 0 -4px 0 #8f3524,
+    0 0 0 4px #0a0b0d;
+  cursor: pointer;
+}
+.bigPlay:focus-visible,
+.bigTrack:focus-visible {
+  outline: 4px solid var(--acc);
+  outline-offset: 4px;
+}
+.bigTrack {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  background: #121316;
+  box-shadow:
+    inset 0 4px 0 #050708,
+    0 0 0 4px #0a0b0d;
+  cursor: pointer;
+  touch-action: none;
+}
+.bigFill {
+  height: 100%;
+  background: #b84a32;
+  box-shadow: inset 0 4px 0 #e07a5c;
+}
+
+/* One tool per unbreakable unit, its separator kept with it. */
+.stackItem {
+  white-space: nowrap;
 }
