@@ -581,14 +581,13 @@
     font-size: 13px;
   }
   .menuBtn {
-    top: auto;
+    top: 54px;
     left: 16px;
-    bottom: 16px;
     font-size: 13px;
   }
   .menu {
-    top: auto;
-    bottom: 58px;
+    top: 80px;
+    bottom: auto;
     left: 12px;
     right: 12px;
     width: auto;
@@ -601,7 +600,8 @@
   /* under the name plate, clear of the machine's flap */
   .hint,
   .skip {
-    top: 70px;
+    top: auto;
+    bottom: 46px;
     font-size: 12px;
     white-space: nowrap;
   }

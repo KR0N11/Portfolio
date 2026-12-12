@@ -131,6 +131,17 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     }
     // the machine's tubes light whatever stands in front of it, and nothing far
     // the painted body falls into the dark; only what is lit from inside stays bright
+    // the slab is pale concrete: after dark it goes as dark as the field round it
+    scene.traverse((o) => {
+      if (!o.userData.pad) return;
+      const mesh = o as THREE.Mesh;
+      const fade = (mat: THREE.Material) => {
+        const c = (mat as THREE.MeshToonMaterial).clone();
+        c.color.multiplyScalar(1 - 0.62 * light.pool);
+        return c;
+      };
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(fade) : fade(mesh.material);
+    });
     const dim = 1 - 0.3 * light.pool * light.pool;
     const darker = (mat: THREE.Material) => {
       const t = mat as THREE.MeshToonMaterial;
@@ -156,7 +167,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       return new THREE.ShapeGeometry(sh);
     };
     const poolMat = (o: number) =>
-      new THREE.MeshBasicMaterial({ color: "#E9F3FF", transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
+      new THREE.MeshBasicMaterial({ color: "#E9F3FF", side: THREE.DoubleSide, transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
     // three hard steps: bright on the slab, dimmer on the verge, a last faint band on the road edge
     for (const [near, far, depth, o, y] of [
       [0.95, 1.7, 1.15, 0.55, 0.074],

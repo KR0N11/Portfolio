@@ -903,6 +903,8 @@ function pad() {
   t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 2.0), [toon(P.concrete), toon(P.concrete), new THREE.MeshToonMaterial({ map: t, gradientMap: toon(P.body).gradientMap }), toon(P.concrete), toon(P.concrete), toon(P.concrete)]);
   m.position.set(0.2, 0.03, 0.2);
+  // the engine darkens it after dark, so the machine's light shows as a shape on it
+  m.userData.pad = true;
   m.receiveShadow = true;
   return m;
 }
