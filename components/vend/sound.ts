@@ -9,6 +9,11 @@ let master: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let cicadaTimer = 0;
 let on = false;
+/** what is calling depends on the hour: min-min cicadas by day, higurashi at dusk, frogs at night */
+let voice: "cicada" | "higurashi" | "frogs" = "cicada";
+export function soundTime(t: string) {
+  voice = t === "dusk" ? "higurashi" : t === "night" ? "frogs" : "cicada";
+}
 const listeners = new Set<() => void>();
 
 function init() {
@@ -61,9 +66,77 @@ function cicada(at: number, pan: number) {
   lfo.stop(at + 3.4);
 }
 
+/** higurashi: a clear falling "kana-kana-kana", a pitched trill, not a buzz */
+function higurashi(at: number, pan: number) {
+  const c = ctx!;
+  const o = c.createOscillator();
+  o.type = "triangle";
+  const f = 4200 + Math.random() * 400;
+  o.frequency.setValueAtTime(f, at);
+  o.frequency.linearRampToValueAtTime(f * 0.78, at + 2.6);
+  const env = c.createGain();
+  env.gain.setValueAtTime(0, at);
+  // the trill: about 9 pulses a second, fading as it falls
+  for (let k = 0; k < 22; k++) {
+    const t = at + k * 0.115;
+    const v = 0.03 * (1 - k / 26);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(v, t + 0.02);
+    env.gain.linearRampToValueAtTime(0, t + 0.09);
+  }
+  const p = c.createStereoPanner();
+  p.pan.value = pan;
+  o.connect(env).connect(p).connect(master!);
+  o.start(at);
+  o.stop(at + 2.7);
+}
+
+/** a paddy frog: a short low croak, two or three in a row */
+function frog(at: number, pan: number) {
+  const c = ctx!;
+  const n = 2 + Math.floor(Math.random() * 2);
+  const base = 380 + Math.random() * 160;
+  const p = c.createStereoPanner();
+  p.pan.value = pan;
+  p.connect(master!);
+  for (let k = 0; k < n; k++) {
+    const t = at + k * 0.22;
+    const o = c.createOscillator();
+    o.type = "square";
+    o.frequency.value = base;
+    const am = c.createOscillator();
+    am.frequency.value = 55;
+    const amg = c.createGain();
+    amg.gain.value = 0.5;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.025, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.13);
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 1400;
+    am.connect(amg).connect(g.gain);
+    o.connect(lp).connect(g).connect(p);
+    o.start(t);
+    am.start(t);
+    o.stop(t + 0.15);
+    am.stop(t + 0.15);
+  }
+}
+
 function cicadaLoop() {
   if (!ctx || !on) return;
   const now = ctx.currentTime;
+  if (voice === "frogs") {
+    for (let i = 0; i < 3; i++) if (Math.random() > 0.3) frog(now + Math.random() * 1.6, -0.8 + Math.random() * 1.6);
+    cicadaTimer = window.setTimeout(cicadaLoop, 1200 + Math.random() * 900);
+    return;
+  }
+  if (voice === "higurashi") {
+    if (Math.random() > 0.25) higurashi(now + 0.05, -0.5 + Math.random());
+    cicadaTimer = window.setTimeout(cicadaLoop, 3800 + Math.random() * 2600);
+    return;
+  }
   // a quiet gap now and then
   if (Math.random() > 0.15) {
     cicada(now + 0.05, -0.6 + Math.random() * 0.5);

@@ -335,6 +335,8 @@ export function machine(): Machine {
 
   // header, sticking out 2 cm
   const head = new THREE.MeshToonMaterial({ map: headerTexture(), gradientMap: toon(P.body).gradientMap });
+  // lit from inside after dark (see engine): how strongly
+  head.userData.lit = 0.85;
   const header = box(1.0, 0.27, frontDepth + 0.02, 0, 1.56 + 0.135, fz + 0.01, [toon(P.header), toon(P.header), toon(P.header), toon(P.header), head, toon(P.header)] as unknown as THREE.Material);
   outline(header, P.bodyShade, 0.006);
 
@@ -363,6 +365,7 @@ export function machine(): Machine {
   ROW_SHELF.forEach((shelfY, row) => {
     box(WIN.x1 - WIN.x0, 0.006, 0.07, (WIN.x0 + WIN.x1) / 2, shelfY, FACE + 0.035, toon(P.chromeMid));
     const strip = new THREE.MeshToonMaterial({ map: stripTexture(row), gradientMap: toon(P.body).gradientMap });
+    strip.userData.lit = 0.6;
     box(WIN.x1 - WIN.x0, STRIP_H, 0.03, (WIN.x0 + WIN.x1) / 2, shelfY - STRIP_H / 2, FACE + 0.06, [chrome, chrome, chrome, chrome, strip, chrome] as unknown as THREE.Material);
     ITEMS.filter((i) => i.row === row).forEach((it) => {
       const sunny = it.col < 3;
@@ -377,7 +380,9 @@ export function machine(): Machine {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 8;
       const prof = PROFILES[it.container];
-      const mats: THREE.Material[] = [new THREE.MeshToonMaterial({ map: tex, gradientMap: CAN_RAMP })];
+      const canMat = new THREE.MeshToonMaterial({ map: tex, gradientMap: CAN_RAMP });
+      canMat.userData.lit = 0.5;
+      const mats: THREE.Material[] = [canMat];
       const mesh = new THREE.Mesh(containerGeometry(it.container), mats[0]);
       const home = new THREE.Vector3(colX(it.col), shelfY + 0.003, FACE + 0.04);
       mesh.position.copy(home);

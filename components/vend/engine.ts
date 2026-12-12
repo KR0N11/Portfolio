@@ -8,9 +8,10 @@ import { ITEMS } from "./items";
 import { roundFace } from "./labels";
 import { machine, type Machine } from "./machine";
 import { P } from "./palette";
+import { currentLight, sunVector, type Light } from "./daylight";
 import { sky } from "./sky";
 import { U } from "./toon";
-import { world } from "./world";
+import { GROUND_TINT, world } from "./world";
 
 export type Pose = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; roll: number };
 
@@ -22,14 +23,14 @@ export type Engine = {
   pose: Pose;
   /** called every frame before drawing, with seconds since start and since last frame */
   onFrame: ((t: number, dt: number) => void) | null;
+  /** which time of day the scene was lit for */
+  light: Light;
   stats: () => { calls: number; tris: number };
   /** what is under a point on the canvas (-1..1 each way): a can's slug, "operator", or null */
   pick: (x: number, y: number) => string | null;
   dispose: () => void;
 };
 
-/** the sun: low, from camera-left and a little behind, 16:30 */
-export const SUN = new THREE.Vector3(-0.72, 0.5, 0.48).normalize();
 
 async function fontsReady() {
   const glyphs = "pingdropPD-2006ピンドロップつめた〜いあったか〜いとりだしぐち管理者Operator/チュンチュン田ノ上" + ITEMS.map((i) => i.name + i.drink + (i.kana ?? "") + i.tag).join("");
@@ -53,13 +54,15 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
 
+  const light = currentLight();
+  const SUN = sunVector(light);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(P.haze, 70, 650);
-  scene.add(sky());
+  scene.fog = new THREE.Fog(light.haze, light.fog[0], light.fog[1]);
+  scene.add(sky(light.skyTop, light.skyLow, light.stars));
 
-  // sky light is lilac from above and green from the ground: that is the shadow colour
-  scene.add(new THREE.HemisphereLight("#B9BDF0", "#B5CF98", 1.55));
-  const sun = new THREE.DirectionalLight("#FFE4BC", 2.35);
+  // sky light from above and ground light from below: that is the shadow colour
+  scene.add(new THREE.HemisphereLight(light.hemiSky, light.hemiGround, light.hemi));
+  const sun = new THREE.DirectionalLight(light.sunColor, light.sun);
   sun.position.copy(SUN).multiplyScalar(30);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -78,6 +81,22 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   const m = machine();
   m.group.rotation.y = -0.18;
   scene.add(m.group);
+  // the fields take the time's tint, softened: they are lit by the sky too
+  GROUND_TINT.value.set(light.tint).lerp(new THREE.Color(1, 1, 1), 0.35);
+  if (light.lamp > 0) {
+    // the sign and the cans behind the glass are lit from inside
+    m.group.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.MeshToonMaterial;
+      if (!mat?.userData?.lit) return;
+      mat.emissive.set("#ffffff").multiplyScalar(mat.userData.lit * light.lamp);
+      mat.emissiveMap = mat.map;
+      mat.needsUpdate = true;
+    });
+    // the machine's tubes light whatever stands in front of it, and nothing far
+    const lamp = new THREE.PointLight("#E4F4FF", 1.6 * light.lamp, 5, 2);
+    lamp.position.set(0, 0.45, 1.5);
+    m.group.add(lamp);
+  }
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
   const ray = new THREE.Raycaster();
@@ -86,9 +105,16 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
 
   // every puff material wants the sun in view space each frame
   const puffMats: THREE.ShaderMaterial[] = [];
+  const limbs: THREE.Object3D[] = [];
   scene.traverse((o) => {
+    if (o.userData.seg) limbs.push(o);
     const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial;
-    if (mat?.uniforms?.uSun) puffMats.push(mat);
+    if (!mat?.uniforms?.uSun) return;
+    puffMats.push(mat);
+    // trees fade to the haze, clouds to the horizon sky
+    const toSky = mat.uniforms.uFog.value.getHexString() === new THREE.Color(P.skyLow).getHexString();
+    mat.uniforms.uFog.value.set(toSky ? light.skyLow : light.haze);
+    mat.uniforms.uTint.value.set(light.tint);
   });
 
   const engine: Engine = {
@@ -98,6 +124,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     machine: m,
     pose,
     onFrame: null,
+    light,
     stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pick: (x, y) => {
       ray.setFromCamera(new THREE.Vector2(x, y), camera);
@@ -123,6 +150,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   resize();
 
   const sunView = new THREE.Vector3();
+  const seg = new THREE.Line3();
+  const near = new THREE.Vector3();
   const t0 = performance.now();
   let last = t0;
   let raf = 0;
@@ -141,6 +170,10 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
+    for (const l of limbs) {
+      const [a, b] = l.userData.seg as [THREE.Vector3, THREE.Vector3];
+      l.visible = seg.set(a, b).closestPointToPoint(pose.pos, true, near).distanceTo(pose.pos) > 1.1;
+    }
     sunView.copy(SUN).transformDirection(camera.matrixWorldInverse);
     for (const mat of puffMats) {
       mat.uniforms.uSun.value.copy(sunView);

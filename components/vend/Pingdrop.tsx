@@ -8,7 +8,7 @@
 */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { setSound, soundOn, subscribeSound } from "@/components/vend/sound";
+import { setSound, soundOn, soundTime, subscribeSound } from "@/components/vend/sound";
 import { ITEMS, itemBySlug, type Item } from "@/components/vend/items";
 import { person, profile, works } from "@/lib/content";
 import s from "./pingdrop.module.css";
@@ -75,6 +75,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
       const [{ createEngine }, { createDirector }] = await Promise.all([import("@/components/vend/engine"), import("@/components/vend/director")]);
       if (disposed || !canvas.current) return;
       const e = await createEngine(canvas.current);
+      soundTime(e.light.name);
       if (disposed) return e.dispose();
       dispose = e.dispose;
       const deep = slugFromHash();
@@ -176,7 +177,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
         <a href={person.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
         <a href={`mailto:${person.email}`}>Email</a>
         <button type="button" className={s.sound} aria-pressed={sound} onClick={() => setSound(!sound)}>
-          {sound ? "Cicadas on" : "Cicadas off"}
+          {sound ? "Sound on" : "Sound off"}
         </button>
       </nav>
 

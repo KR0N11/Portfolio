@@ -50,6 +50,7 @@ const frag = /* glsl */ `
 uniform vec3 uSun;
 uniform mat4 projectionMatrix;
 uniform vec3 uFog;
+uniform vec3 uTint;
 uniform vec2 uFogRange;
 uniform float uLump;
 uniform float uMass;
@@ -91,7 +92,7 @@ void main() {
   vec4 clip = projectionMatrix * vec4(pos, 1.0);
   gl_FragDepth = clip.z / clip.w * 0.5 + 0.5;
   float f = smoothstep(uFogRange.x, uFogRange.y, -pos.z);
-  gl_FragColor = vec4(mix(col, uFog, f), 1.0);
+  gl_FragColor = vec4(mix(col * uTint, uFog, f), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -124,6 +125,7 @@ export function puffs(list: Puff[], opts: { fog: string; near: number; far: numb
     uniforms: {
       uSun: { value: new THREE.Vector3(0, 1, 0) },
       uFog: { value: new THREE.Color(opts.fog) },
+      uTint: { value: new THREE.Color(1, 1, 1) },
       uFogRange: { value: new THREE.Vector2(opts.near, opts.far) },
       uTime: { value: 0 },
       uWind: { value: opts.wind ?? 0 },

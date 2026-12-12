@@ -26,6 +26,7 @@ function ground() {
     uLevee: { value: new THREE.Color(P.levee) },
     uConcrete: { value: new THREE.Color(P.concrete) },
     uTime: U.uTime,
+    uTint: GROUND_TINT,
   };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -37,7 +38,7 @@ function ground() {
         "#include <common>",
         `#include <common>
         varying vec3 vW;
-        uniform vec3 uGrass, uRice, uRiceDeep, uWater, uLevee, uConcrete;
+        uniform vec3 uGrass, uRice, uRiceDeep, uWater, uLevee, uConcrete, uTint;
         uniform float uTime;
         float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float n21(vec2 p) {
@@ -84,7 +85,7 @@ function ground() {
           return rice;
         }`,
       )
-      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = groundColor(vW.xz);")
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = groundColor(vW.xz) * uTint;")
       // cloud shadows take the sun away, like a real shadow
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.directDiffuse *= 1.0 - 0.75 * cloudShadow(vW.xz);");
   };
@@ -93,6 +94,9 @@ function ground() {
   m.receiveShadow = true;
   return m;
 }
+
+/** the time of day tints the fields (see daylight.ts) */
+export const GROUND_TINT = { value: new THREE.Color(1, 1, 1) };
 
 /* ---------- the road: a ribbon along a curve that bends away ---------- */
 
@@ -358,6 +362,8 @@ function trees() {
     limb.position.copy(a).lerp(b, 0.5);
     limb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     limb.castShadow = true;
+    // the camera flies through this crown: a limb right at the lens steps aside
+    limb.userData.seg = [a.clone(), b.clone()];
     g.add(limb);
     void len;
   }
