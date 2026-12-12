@@ -85,10 +85,10 @@ function lowerTexture() {
   return canvasTexture(1000, 940, (c) => {
     c.fillStyle = P.body;
     c.fillRect(0, 0, 1000, 940);
-    // two thin pinstripes, the cold colour, like the factory livery
-    c.fillStyle = P.cold;
-    c.fillRect(0, 300, 1000, 7);
-    c.fillRect(0, 318, 1000, 3);
+    // the livery: a broad sky-blue band with a thin one under it
+    c.fillStyle = P.band;
+    c.fillRect(0, 262, 1000, 46);
+    c.fillRect(0, 318, 1000, 6);
     // pickup opening: 120..330 mm from the floor, canvas y = 1000 - mm
     c.fillStyle = P.chromeMid;
     c.beginPath();
@@ -259,8 +259,25 @@ function sideTexture() {
   return canvasTexture(700, 1830, (c) => {
     c.fillStyle = P.body;
     c.fillRect(0, 0, 700, 1830);
-    c.fillStyle = P.sheen;
-    for (let y = 1100; y < 1500; y += 46) c.fillRect(0, y, 700, 20);
+    // the side livery: sky blue rising from the floor in one long wave,
+    // a thinner wave above it, white sky with the sparrows' wire on top
+    c.fillStyle = P.band;
+    c.beginPath();
+    c.moveTo(0, 1830);
+    c.lineTo(0, 980);
+    c.bezierCurveTo(220, 860, 460, 1120, 700, 900);
+    c.lineTo(700, 1830);
+    c.fill();
+    c.fillStyle = "#8CC8EE";
+    c.beginPath();
+    c.moveTo(0, 930);
+    c.bezierCurveTo(220, 810, 460, 1070, 700, 850);
+    c.lineTo(700, 870);
+    c.bezierCurveTo(460, 1090, 220, 830, 0, 950);
+    c.fill();
+    c.fillStyle = "#FFFFFF";
+    txt(c, "つめた〜い", 350, 1300, 92, "#FFFFFF", "center");
+    txt(c, "COLD DRINKS", 350, 1400, 54, "#DDEEFB", "center", 700);
     c.strokeStyle = "#5C6A7A";
     c.lineWidth = 6;
     c.beginPath();

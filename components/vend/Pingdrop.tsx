@@ -92,7 +92,8 @@ export default function Pingdrop({ gallery, portrait }: Props) {
       if (deep) d.request(deep);
       (window as unknown as { __vend: unknown }).__vend = e;
       (window as unknown as { __dir: unknown }).__dir = d;
-    })().catch(() => {
+    })().catch((err) => {
+      console.error("pingdrop: no scene", err);
       setNoGL(true);
       setPhase("front");
     });
@@ -184,7 +185,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
       </nav>
 
       <button type="button" className={s.menuBtn} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-        {menu ? "Close" : "Menu"}
+        {menu ? "close the list" : "the lineup, as a list"}
       </button>
       <nav className={s.menu} data-show={menu ? "" : undefined} aria-label="What's in the machine">
         <p className={s.menuHead}>

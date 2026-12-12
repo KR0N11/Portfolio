@@ -168,7 +168,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     }
   }
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 4200);
   const ray = new THREE.Raycaster();
   const targets: THREE.Object3D[] = [...m.samples.flatMap((s) => [s.mesh, s.button]), m.sticker];
   const pose: Pose = { pos: new THREE.Vector3(-4.6, 1.3, 5.0), target: new THREE.Vector3(0.9, 1.05, -0.6), fov: 30, roll: 0 };

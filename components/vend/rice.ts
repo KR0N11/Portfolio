@@ -27,10 +27,10 @@ function weedTexture() {
     c.quadraticCurveTo(x + lean * 0.4 + 1.2, 64 - h * 0.6, x + 2, 64);
     c.fill();
   }
-  for (let i = 0; i < 4; i++) {
-    c.fillStyle = i === 3 ? "#F2D74A" : "#F7F7F2";
+  for (let i = 0; i < 2; i++) {
+    c.fillStyle = i === 1 ? "#F2D74A" : "#EDEFE6";
     c.beginPath();
-    c.arc(8 + r() * 112, 22 + r() * 26, 3 + r() * 1.5, 0, Math.PI * 2);
+    c.arc(8 + r() * 112, 26 + r() * 22, 2.2 + r(), 0, Math.PI * 2);
     c.fill();
   }
   const t = new THREE.CanvasTexture(cv);
@@ -46,11 +46,12 @@ function clumpTexture() {
   const r = seeded(31);
   // dark blades at the back, sunlit ones in front: the rice's own shading
   const greens = ["#2F7F2A", "#3E9A2E", "#55B235", "#74C843", "#94DA58"];
-  for (let i = 0; i < 46; i++) {
-    const g = Math.min(4, Math.floor((i / 46) * 5 + r() * 0.8));
-    const x = 8 + r() * 112;
-    const h = 70 + r() * 56;
-    const lean = (r() - 0.5) * 36;
+  for (let i = 0; i < 52; i++) {
+    const g = Math.min(4, Math.floor((i / 52) * 5 + r() * 0.8));
+    // blades fan out from the hill a little, and they all reach about the same height
+    const x = 30 + r() * 68;
+    const lean = (x - 64) * 0.9 + (r() - 0.5) * 14;
+    const h = 108 + r() * 18;
     c.fillStyle = greens[g];
     c.beginPath();
     c.moveTo(x - 2.4, 128);
@@ -76,24 +77,28 @@ function planted(x: number, z: number) {
 export function rice(opts: { x0: number; x1: number; z0: number; z1: number }) {
   const r = seeded(77);
   const spots: [number, number, number][] = [];
-  for (let z = opts.z0; z < opts.z1; z += 0.34) {
-    for (let x = opts.x0; x < opts.x1; x += 0.5 + r() * 0.12) {
-      const px = x + (r() - 0.5) * 0.12, pz = z + (r() - 0.5) * 0.06;
-      if (planted(px, pz)) spots.push([px, pz, 0.85 + r() * 0.35]);
+  // planted by machine: hills 0.3 m apart in rows 0.3 m apart, one height
+  for (let z = opts.z0; z < opts.z1; z += 0.3) {
+    for (let x = opts.x0; x < opts.x1; x += 0.3) {
+      const px = x + (r() - 0.5) * 0.04, pz = z + (r() - 0.5) * 0.03;
+      if (planted(px, pz)) spots.push([px, pz, 0.95 + r() * 0.08]);
     }
   }
-  return cards(spots, clumpTexture(), 0.62, 0.62, r);
+  return cards(spots, clumpTexture(), 0.5, 0.66, r);
 }
 
 /** low weeds scattered over the verges: rects to fill, avoiding nothing else */
-export function weeds(zones: { x0: number; x1: number; z0: number; z1: number }[]) {
+export function weeds(zones: { x0: number; x1: number; z0: number; z1: number }[], keep: (x: number, z: number) => boolean = () => true) {
   const r = seeded(19);
   const spots: [number, number, number][] = [];
   for (const zn of zones) {
     const n = Math.round((zn.x1 - zn.x0) * (zn.z1 - zn.z0) * 5);
-    for (let i = 0; i < n; i++) spots.push([zn.x0 + r() * (zn.x1 - zn.x0), zn.z0 + r() * (zn.z1 - zn.z0), 0.7 + r() * 0.6]);
+    for (let i = 0; i < n; i++) {
+      const x = zn.x0 + r() * (zn.x1 - zn.x0), z = zn.z0 + r() * (zn.z1 - zn.z0);
+      if (keep(x, z)) spots.push([x, z, 0.6 + r() * 0.5]);
+    }
   }
-  return cards(spots, weedTexture(), 0.6, 0.3, r);
+  return cards(spots, weedTexture(), 0.55, 0.22, r);
 }
 
 function cards(spots: [number, number, number][], map: THREE.Texture, w: number, hgt: number, r: () => number) {
@@ -113,7 +118,7 @@ function cards(spots: [number, number, number][], map: THREE.Texture, w: number,
         vec3 root = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         // a wave runs through the field, the same direction as the painted one
         float w = sin(uTime * 2.2 - root.x * 0.35 - root.z * 0.12) * 0.5 + 0.5;
-        transformed.x += position.y * position.y * (0.25 + 0.35 * w);
+        transformed.x += position.y * position.y * (0.06 + 0.22 * w);
         transformed.z += position.y * position.y * 0.08 * sin(uTime * 1.3 + root.x);`,
       );
   };
@@ -122,7 +127,7 @@ function cards(spots: [number, number, number][], map: THREE.Texture, w: number,
   const q = new THREE.Quaternion();
   spots.forEach(([x, z, s], i) => {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (r() - 0.5) * 0.5);
-    m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
+    m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * (0.97 + r() * 0.06), s));
     mesh.setMatrixAt(i, m);
   });
   mesh.receiveShadow = true;

@@ -34,97 +34,77 @@
   touch-action: manipulation;
 }
 
-/* ---------- name plate and links ---------- */
-/* an enamel plate, screwed on: cream, a double ink rule, two screw heads */
+/* ---------- name and links: small print in the corner, nothing stuck on ---------- */
 .mast {
   position: absolute;
   top: 22px;
   left: 26px;
-  padding: 9px 26px 10px;
-  background: var(--cream);
-  border: 2px solid var(--ink);
-  outline: 1px solid var(--ink);
-  outline-offset: -6px;
-  border-radius: 4px;
   pointer-events: none;
-}
-.mast::before,
-.mast::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -4px;
-  border-radius: 50%;
-  background: #b7c0c8;
-  border: 1px solid #7d8894;
-}
-.mast::before {
-  left: 9px;
-}
-.mast::after {
-  right: 9px;
+  color: var(--ink);
 }
 .name {
   margin: 0;
   font-family: var(--round);
   font-weight: 800;
-  font-size: 26px;
+  font-size: 21px;
   line-height: 1.1;
 }
 .role {
-  margin: 3px 0 0;
-  font-size: 14px;
+  margin: 2px 0 0;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink2);
 }
-/* the links are price slots, like the ones under each can */
 .links {
   position: absolute;
-  top: 26px;
+  top: 24px;
   right: 26px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 16px;
   font-family: var(--round);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 14px;
 }
 .links a,
 .sound {
   all: unset;
   cursor: pointer;
-  color: #ffb347;
-  background: var(--ink);
-  padding: 4px 10px;
-  border-radius: 2px;
-}
-.sound {
-  margin-left: 6px;
-  color: #fff;
-  background: var(--cold);
-}
-.sound[aria-pressed="false"] {
-  color: #ffb347;
-  background: var(--ink);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: transparent;
 }
 .links a:hover,
 .links a:focus-visible,
 .sound:hover,
 .sound:focus-visible {
-  background: var(--cream);
-  color: var(--ink);
-  outline: 2px solid var(--ink);
-  outline-offset: -2px;
+  text-decoration-color: currentColor;
+}
+.sound[aria-pressed="true"] {
+  color: var(--cold);
+}
+[data-time="night"] .mast,
+[data-time="night"] .links a,
+[data-time="night"] .sound,
+[data-time="night"] .menuBtn,
+[data-time="dusk"] .mast,
+[data-time="dusk"] .links a,
+[data-time="dusk"] .sound,
+[data-time="dusk"] .menuBtn {
+  color: #eef1f6;
+}
+[data-time="night"] .role,
+[data-time="dusk"] .role {
+  color: #c9d0de;
 }
 
 /* ---------- the lineup: a price list taped up ---------- */
 .menu {
   position: absolute;
   left: 26px;
-  top: 52%;
-  translate: 0 -46%;
+  top: 104px;
   rotate: -0.6deg;
   width: 236px;
   padding: 16px 14px 12px;
@@ -156,7 +136,6 @@
 [data-phase="dispense"] .menu,
 [data-phase="closing"] .menu {
   opacity: 0;
-  translate: -12px -46%;
   pointer-events: none;
 }
 .menuHead {
@@ -234,7 +213,27 @@
 .group button[aria-current] {
   background: #e7e0cc;
 }
+/* the list folds away behind one line of small print under the name */
 .menuBtn {
+  all: unset;
+  position: absolute;
+  top: 74px;
+  left: 26px;
+  cursor: pointer;
+  font-family: var(--round);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  z-index: 3;
+}
+[data-phase="opener"] .menuBtn,
+[data-phase="loading"] .menuBtn,
+[data-open] .menuBtn {
+  display: none;
+}
+.menu:not([data-show]) {
   display: none;
 }
 
@@ -252,17 +251,17 @@
   color: var(--ink);
   pointer-events: none;
 }
-/* the hint is a small sticker; the skip line is just small print */
+/* both are just small print */
+.skip,
 .hint {
-  background: var(--cream);
-  border: 2px solid var(--ink);
-  padding: 4px 12px;
-}
-.skip {
   font-size: 13px;
-  opacity: 0.8;
+  font-weight: 700;
+  opacity: 0.85;
 }
-[data-time="night"] .skip {
+[data-time="night"] .skip,
+[data-time="night"] .hint,
+[data-time="dusk"] .skip,
+[data-time="dusk"] .hint {
   color: #e6ecf6;
 }
 .hint {
@@ -548,40 +547,27 @@
 /* ---------- phones ---------- */
 @media (max-width: 760px) {
   .mast {
-    top: 12px;
-    left: 12px;
-    padding: 6px 22px;
+    top: 14px;
+    left: 16px;
   }
   .name {
-    font-size: 20px;
+    font-size: 18px;
   }
   .role {
     font-size: 12px;
   }
   .links {
     top: auto;
-    bottom: 12px;
-    right: 12px;
+    bottom: 16px;
+    right: 16px;
+    gap: 12px;
     font-size: 13px;
-    padding: 4px;
-  }
-  .links a,
-  .sound {
-    padding: 4px 6px;
   }
   .menuBtn {
-    display: block;
-    position: absolute;
-    left: 12px;
-    bottom: 12px;
-    font-family: var(--round);
-    font-weight: 800;
-    font-size: 15px;
-    background: var(--cream);
-    color: var(--ink);
-    border: 2px solid var(--ink);
-    padding: 5px 14px;
-    z-index: 3;
+    top: auto;
+    left: 16px;
+    bottom: 16px;
+    font-size: 13px;
   }
   .menu {
     top: auto;
@@ -593,11 +579,7 @@
     rotate: 0deg;
     max-height: 62vh;
     overflow-y: auto;
-    display: none;
     z-index: 2;
-  }
-  .menu[data-show] {
-    display: block;
   }
   /* under the name plate, clear of the machine's flap */
   .hint,
@@ -642,7 +624,6 @@
 @media (min-width: 761px) {
   [data-open] .menu {
     opacity: 0;
-    translate: -12px -46%;
     pointer-events: none;
   }
 }
@@ -658,4 +639,12 @@
 .root[data-time="night"] {
   --cream: #d8d4cc;
   --rule: #aaa59c;
+}
+
+/* without WebGL the list is the whole site: always open */
+.root[data-nogl] .menu {
+  display: block;
+}
+.root[data-nogl] .menuBtn {
+  display: none;
 }
