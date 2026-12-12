@@ -14,6 +14,7 @@ import * as THREE from "three";
 import type { Engine } from "./engine";
 import { ITEMS } from "./items";
 import type { Sample } from "./machine";
+import { CAMPHOR as C } from "./world";
 
 export type State = "opener" | "front" | "dispense" | "reading" | "closing";
 
@@ -65,8 +66,8 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
 
   /* ---------- poses ---------- */
   const WIDE = opts.phone
-    ? { pos: new THREE.Vector3(-1.6, 1.25, 7.2), look: new THREE.Vector3(0.1, 1.2, 0), fov: 44 }
-    : { pos: new THREE.Vector3(-2.6, 1.2, 8.0), look: new THREE.Vector3(0.3, 1.12, 0), fov: 28 };
+    ? { pos: new THREE.Vector3(-2.3, 1.2, 3.6), look: new THREE.Vector3(0.1, 1.15, -0.2), fov: 46 }
+    : { pos: new THREE.Vector3(-4.6, 1.3, 5.0), look: new THREE.Vector3(0.9, 1.05, -0.6), fov: 30 };
 
   /** eye height in front of the window, far enough back that it all fits */
   const front = () => {
@@ -81,17 +82,20 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
   /** crouched at the pickup flap */
   const FLAP = () => ({ pos: local(0.05, 0.5, 1.05), look: local(0, 0.3, 0.3), fov: 42 });
   /** the can held up, the label about to unroll */
-  const HELD = () => ({ pos: local(0.02, 0.62, 1.02), look: local(0.0, 0.58, 0.55), fov: 40 });
+  /** stood up and turned round: the road, the fields and the sky behind the can */
+  const HELD = () => ({ pos: local(0.1, 1.42, 0.95), look: local(-0.35, 1.52, 3.0), fov: opts.phone ? 52 : 40 });
+  /** where the held can sits in front of the eye, in camera space: a little left, a little low */
+  const HAND = opts.phone ? new THREE.Vector3(0, 0.13, -0.75) : new THREE.Vector3(-0.21, -0.075, -0.6);
 
   /* ---------- the opener's path ---------- */
   const F = front();
   const scale = opts.phone ? 0.78 : 1;
   const keys: Key[] = ([
-    { t: 0, pos: [-34, 40, 34], look: [-12, 7, -8], fov: 52 },
-    { t: 0.85, pos: [-19, 15, 2], look: [-12.5, 6.5, -8.5], fov: 56 },
-    { t: 1.45, pos: [-13.2, 7.0, -5.6], look: [-10.5, 5.6, -10.5], fov: 62 },
-    { t: 1.95, pos: [-10.6, 4.2, -4.0], look: [-4, 1.6, 1.5], fov: 56 },
-    { t: 2.75, pos: [-6.5, 1.8, 5.2], look: [-0.6, 1.2, 0.8], fov: 40 },
+    { t: 0, pos: [C.x - 30, 34, C.z - 40], look: [C.x + 380, 120, C.z - 700], fov: 50 },
+    { t: 0.85, pos: [C.x - 10, 15, C.z - 11], look: [C.x, C.y + 0.5, C.z], fov: 56 },
+    { t: 1.45, pos: [C.x - 1.6, C.y + 0.6, C.z - 1.8], look: [C.x + 1, C.y - 0.8, C.z + 4], fov: 62 },
+    { t: 1.95, pos: [C.x - 1.0, 3.8, C.z + 3.5], look: [-1, 1.4, 0], fov: 56 },
+    { t: 2.75, pos: [-6.4, 1.9, 3.4], look: [0.2, 1.2, -0.4], fov: 40 },
     { t: 3.7, pos: WIDE.pos.toArray() as [number, number, number], look: WIDE.look.toArray() as [number, number, number], fov: WIDE.fov },
     { t: 4.5, pos: WIDE.pos.clone().lerp(F.pos, 0.12).toArray() as [number, number, number], look: WIDE.look.clone().lerp(F.look, 0.2).toArray() as [number, number, number], fov: WIDE.fov + 1 },
     { t: 5.6, pos: F.pos.toArray() as [number, number, number], look: F.look.toArray() as [number, number, number], fov: F.fov },
@@ -128,11 +132,28 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
   let hovered: Sample | null = null;
   const lookAt = new THREE.Vector2();
   const lookSm = new THREE.Vector2();
-  /** a pose tween: from where the camera is now to a target pose */
-  let tween: { from: { pos: THREE.Vector3; look: THREE.Vector3; fov: number }; to: () => { pos: THREE.Vector3; look: THREE.Vector3; fov: number }; t0: number; dur: number; ease: (x: number) => number } | null = null;
-  const camNow = () => ({ pos: e.pose.pos.clone(), look: e.pose.target.clone(), fov: e.pose.fov });
-  const goTo = (to: () => { pos: THREE.Vector3; look: THREE.Vector3; fov: number }, dur: number, ez = ease.inOut) => {
-    tween = { from: camNow(), to, t0: clock, dur, ease: ez };
+  /*
+    A pose tween moves the eye in a straight line and turns the head by angle
+    (yaw, pitch), not by sliding the look-at point: a half turn would otherwise
+    swing the look-at point through the camera itself.
+  */
+  type Target = { pos: THREE.Vector3; look: THREE.Vector3; fov: number };
+  const angles = (pos: THREE.Vector3, look: THREE.Vector3) => {
+    const d = look.clone().sub(pos).normalize();
+    return { yaw: Math.atan2(d.x, d.z), pitch: Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)) };
+  };
+  let tween: { from: { pos: THREE.Vector3; yaw: number; pitch: number; fov: number }; to: () => Target; t0: number; dur: number; ease: (x: number) => number; turn: number } | null = null;
+  /** turn: 0 = the short way round, 1 or -1 = force that direction */
+  const goTo = (to: () => Target, dur: number, ez = ease.inOut, turn = 0) => {
+    tween = { from: { pos: e.pose.pos.clone(), ...angles(e.pose.pos, e.pose.target), fov: e.pose.fov }, to, t0: clock, dur, ease: ez, turn };
+  };
+  const yawDelta = (a: number, b: number, turn: number) => {
+    let d = b - a;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    if (turn > 0 && d < 0) d += 2 * Math.PI;
+    if (turn < 0 && d > 0) d -= 2 * Math.PI;
+    return d;
   };
   const placed: THREE.Mesh[] = [];
 
@@ -142,7 +163,8 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     request(slug) {
       if (state === "dispense" && slug === activeSlug) {
         // a second click: skip to the end
-        stateT = 9;
+        stateT = 2.3;
+        goTo(HELD, 0.25, ease.out);
         return;
       }
       if (state !== "front" && state !== "opener" && state !== "reading") return;
@@ -237,53 +259,74 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     return g;
   };
 
+  /** put the held can where a hand would hold it, in front of the camera */
+  const toHand = (k: number, fromLocal: THREE.Vector3) => {
+    if (!held) return;
+    e.camera.position.copy(e.pose.pos);
+    e.camera.lookAt(e.pose.target);
+    e.camera.updateMatrixWorld();
+    const handWorld = HAND.clone().applyMatrix4(e.camera.matrixWorld);
+    const handLocal = M.worldToLocal(handWorld);
+    held.position.lerpVectors(fromLocal, handLocal, k);
+  };
+
   function dispense(dt: number) {
     if (!active || !held) return;
     const T = stateT;
     const s = active;
-    // S1 press: the button sinks 4 mm and comes back
+    // press: the button sinks 4 mm and comes back
     const press = T < 0.06 ? T / 0.06 : T < 0.16 ? 1 : Math.max(0, 1 - (T - 0.16) / 0.1);
     s.button.position.z = s.button.userData.z0 - 0.004 * press;
-    if (T > 0.25 && !tween?.to.toString().includes("FLAP")) {
-      /* handled by the tween below */
-    }
+    // crouch to the flap while the can falls inside
     if (T >= 0.25 && T - dt < 0.25) goTo(FLAP, 0.6, ease.inOut);
-    // S2 drop: falls inside the machine at real gravity, lands at the bottom of the chute
     if (T >= 0.35 && T < 0.85) {
       const f = T - 0.35;
       held.position.set(0, Math.max(0.16, 0.9 - 4.9 * f * f), 0.12);
     }
-    if (T >= 0.8 && T - dt < 0.8) {
-      // clunk: the flap and the camera jolt
-      shake = 1;
-    }
-    // S3 flap: swings in, the can slides out and rises to the hand-less hold
-    const flapOpen = smooth(0.9, 1.05, T) * (1 - smooth(1.55, 1.75, T));
+    if (T >= 0.8 && T - dt < 0.8) shake = 1;
+    // the flap swings in; the can slides out toward you
+    const flapOpen = smooth(0.9, 1.02, T) * (1 - smooth(1.4, 1.6, T));
     e.machine.flap.rotation.x = -1.2 * ease.outBack(flapOpen);
-    if (T >= 0.92) {
+    const out = new THREE.Vector3(0, 0.26, 0.62);
+    if (T >= 0.92 && T < 1.2) {
       held.visible = true;
-      const u = ease.inOut(smooth(0.95, 1.45, T));
-      held.position.set(0, THREE.MathUtils.lerp(0.18, 0.5, u), THREE.MathUtils.lerp(0.22, 0.6, u));
-      held.rotation.set(THREE.MathUtils.lerp(-Math.PI / 2, -0.15, u), 0, 0);
+      const u = ease.out(smooth(0.92, 1.2, T));
+      held.position.set(0, THREE.MathUtils.lerp(0.18, 0.26, u), THREE.MathUtils.lerp(0.2, 0.62, u));
+      held.rotation.set(THREE.MathUtils.lerp(-Math.PI / 2, -0.3, u), 0, 0);
     }
-    if (T >= 1.05 && T - dt < 1.05) goTo(HELD, 0.5, ease.inOut);
-    // S4 pop: the tab lifts and the can fizzes
-    if (tab) tab.rotation.x = -1.0 * smooth(1.5, 1.6, T);
-    if (T >= 1.55 && !fizz) {
-      fizz = new THREE.Points(fizzGeo(), new THREE.PointsMaterial({ color: "#FFFFFF", size: 0.012, sizeAttenuation: true }));
-      const top = held.localToWorld(new THREE.Vector3(0, 0.15, 0));
-      fizz.position.copy(M.worldToLocal(top));
-      M.add(fizz);
+    // stand up and turn round with it, the can kept in front of you the whole way
+    if (T >= 1.2 && T - dt < 1.2) goTo(HELD, 0.85, ease.inOut, 1);
+    if (T >= 1.2) {
+      const u = ease.inOut(smooth(1.2, 1.75, T));
+      toHand(u, out);
+      faceCamera(0, -0.3 * (1 - u));
+    }
+    // the tab lifts and it fizzes, against the sky
+    if (tab) tab.rotation.x = -1.0 * smooth(2.1, 2.2, T);
+    if (T >= 2.15 && !fizz) {
+      fizz = new THREE.Points(fizzGeo(), new THREE.PointsMaterial({ color: "#FFFFFF", size: 0.006, sizeAttenuation: true }));
+      const box = held.geometry.boundingBox!;
+      fizz.position.copy(held.localToWorld(new THREE.Vector3(0, box.max.y, 0)));
+      e.scene.add(fizz);
       fizz.userData.t = 0;
     }
-    if (T >= 1.9) set("reading");
+    if (T >= 2.35) set("reading");
   }
+
+  /** turn the held can's label toward the eye, upright, then spin it by an angle */
+  const faceCamera = (spin: number, tilt = 0) => {
+    if (!held) return;
+    const at = held.getWorldPosition(new THREE.Vector3());
+    held.lookAt(e.pose.pos.x, at.y, e.pose.pos.z);
+    held.rotateY(spin);
+    held.rotateX(tilt);
+  };
 
   let shake = 0;
 
   function cleanupHeld() {
     if (fizz) {
-      M.remove(fizz);
+      e.scene.remove(fizz);
       fizz.geometry.dispose();
       fizz = null;
     }
@@ -291,7 +334,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
 
   function startClosing() {
     cleanupHeld();
-    goTo(front, 0.7, ease.inOut);
+    goTo(front, 0.8, ease.inOut, -1);
     if (active) active.lamp.material = new THREE.MeshBasicMaterial({ color: "#E8F4F8" });
   }
 
@@ -301,7 +344,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
       // set the opened can down on top of the machine, in a row with the others
       const slot = placed.length;
       const to = new THREE.Vector3(-0.42 + (slot % 12) * 0.075, 1.83, 0.12 - Math.floor(slot / 12) * 0.08);
-      const u = ease.inOut(clamp01(T / 0.6));
+      const u = ease.inOut(clamp01(T / 0.75));
       const from = held.userData.from ?? (held.userData.from = held.position.clone());
       held.position.lerpVectors(from, to, u);
       held.position.y += Math.sin(u * Math.PI) * 0.25;
@@ -312,7 +355,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
         tab = null;
       }
     }
-    if (T >= 0.75) {
+    if (T >= 0.85) {
       active = null;
       activeSlug = null;
       set("front");
@@ -351,8 +394,11 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
       const k = clamp01((clock - tween.t0) / tween.dur);
       const to = tween.to();
       const u = tween.ease(k);
+      const a = angles(to.pos, to.look);
+      const yaw = tween.from.yaw + yawDelta(tween.from.yaw, a.yaw, tween.turn) * u;
+      const pitch = THREE.MathUtils.lerp(tween.from.pitch, a.pitch, u);
       e.pose.pos.lerpVectors(tween.from.pos, to.pos, u);
-      e.pose.target.lerpVectors(tween.from.look, to.look, u);
+      e.pose.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).add(e.pose.pos);
       e.pose.fov = THREE.MathUtils.lerp(tween.from.fov, to.fov, u);
       if (k >= 1) tween = null;
     } else if (state === "front") {
@@ -367,10 +413,13 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
 
     if (state === "dispense") dispense(dt);
     if (state === "closing") closing();
-    if (state === "reading" && held) {
-      // the opened can turns slowly in your hand
-      held.rotation.y += dt * 0.5;
-      held.position.y = 0.5 + Math.sin(clock * 1.2) * 0.006;
+    if (state === "reading" && held && !tween) {
+      // in your hand: it breathes a little and turns slowly
+      e.pose.pos.copy(HELD().pos).add(new THREE.Vector3(0, Math.sin(clock * 1.1) * 0.004, 0));
+      e.pose.target.copy(HELD().look);
+      toHand(1, held.position.clone());
+      // turned a little one way and back, so the label stays readable
+      faceCamera(Math.sin(clock * 0.5) * 0.5);
     }
 
     if (shake > 0) {

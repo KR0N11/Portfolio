@@ -1,25 +1,39 @@
-"use client";
-import { useEffect, useRef } from "react";
+/*
+  The machine. Photos for the work and off-the-clock cans are picked up from
+  public/profile/ at build time, the same way the profile page does it.
+*/
+import fs from "node:fs";
+import path from "node:path";
+import Pingdrop from "@/components/vend/Pingdrop";
+import { profile } from "@/lib/content";
 
-export default function Vend() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let dispose = () => {};
-    import("@/components/vend/engine").then(async ({ createEngine }) => {
-      if (!ref.current) return;
-      const e = await createEngine(ref.current);
-      dispose = e.dispose;
-      // ?cam=x,y,z,tx,ty,tz,fov for framing shots
-      const q = new URLSearchParams(location.search).get("cam");
-      if (q) {
-        const [x, y, z, tx, ty, tz, f] = q.split(",").map(Number);
-        e.pose.pos.set(x, y, z);
-        e.pose.target.set(tx, ty, tz);
-        if (f) e.pose.fov = f;
-      }
-      (window as unknown as { __vend: unknown }).__vend = e;
-    });
-    return () => dispose();
-  }, []);
-  return <canvas ref={ref} style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", display: "block" }} />;
+const IMG = /\.(jpe?g|png|webp|avif|mp4)$/i;
+const root = path.join(process.cwd(), "public", "profile");
+
+function photos(dir: string) {
+  try {
+    return fs
+      .readdirSync(path.join(root, dir))
+      .filter((f) => IMG.test(f) && !f.includes(".poster."))
+      .sort()
+      .map((f) => `/profile/${dir}/${encodeURIComponent(f)}`);
+  } catch {
+    return [];
+  }
+}
+
+function portrait() {
+  try {
+    const f = fs.readdirSync(root).find((n) => /^portrait\.(jpe?g|png|webp|avif)$/i.test(n));
+    return f ? `/profile/${f}` : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function Page() {
+  const gallery: Record<string, string[]> = {};
+  for (const c of profile.served) gallery[c.slug] = photos(c.slug);
+  for (const p of profile.pastimes) gallery[p.slug] = photos(p.slug);
+  return <Pingdrop gallery={gallery} portrait={portrait()} />;
 }

@@ -203,7 +203,7 @@ function ridgeRing(radius: number, base: number, amp: number, color: string, see
 /* ---------- poles and wires ---------- */
 
 export const POLES: [number, number][] = [
-  [-86, -1.6], [-56, -1.6], [-26, -1.6], [3.4, -1.7], [24.5, -5], [31, -30], [40, -62], [50, -100], [60, -150],
+  [-86, -1.6], [-56, -1.6], [-26, -1.6], [5.6, -1.9], [24.5, -5], [31, -30], [40, -62], [50, -100], [60, -150],
 ];
 
 function pole(x: number, z: number, i: number) {
@@ -296,7 +296,7 @@ function wires() {
 const LEAF: [string, string, string] = [P.leafLit, P.leafMid, P.leafShade];
 const FAR_LEAF: [string, string, string] = ["#8DBE63", "#5F9A5C", "#3F7660"];
 
-export const CAMPHOR = { x: -12.5, y: 6.4, z: -8.5 };
+export const CAMPHOR = { x: 1.0, y: 6.4, z: -14 };
 
 function trees() {
   const near: Puff[] = [];
@@ -369,8 +369,9 @@ function clouds() {
     list.push(...heap(rnd, { x: x - 30 * s, y: 275 * s, z, rx: 70 * s, ry: 50 * s, rz: 50 * s, count: 60, size: [18 * s, 30 * s], tones: lit }));
     list.push(...heap(rnd, { x: x - 50 * s, y: 335 * s, z, rx: 46 * s, ry: 30 * s, rz: 40 * s, count: 34, size: [14 * s, 22 * s], tones: lit }));
   };
-  tower(300, -980, 1.3);
-  tower(-460, -1050, 0.85);
+  tower(760, -900, 1.25);
+  tower(-300, -1050, 0.85);
+  tower(1300, -300, 0.7);
   // fair-weather cumulus elsewhere, so the sky is never one empty colour
   for (const [x, y, z, s] of [[420, 170, -420, 0.8], [-200, 240, 500, 1.2], [600, 200, 250, 1], [-650, 180, 300, 0.9], [100, 260, 700, 1.1]]) {
     list.push(...heap(rnd, { x, y, z, rx: 70 * s, ry: 22 * s, rz: 40 * s, count: 40, size: [12 * s, 22 * s], tones: lit, base }));
@@ -683,24 +684,24 @@ export function world() {
     bn.rotation.y = -0.18;
     props.add(bn);
   }
+  // left on its kickstand beside the machine: whoever rode it is somewhere nearby
   const bk = bike();
-  bk.rotation.set(0, Math.PI / 2 + 0.05, 0);
-  bk.position.set(-0.7, 0.06, -0.3);
-  // leaning against the side panel
-  bk.rotateX(0.18);
+  bk.rotation.set(0, 0.12, 0);
+  bk.position.set(-1.75, 0, -0.75);
+  bk.rotateX(-0.1);
   props.add(bk);
   const mr = mirror();
-  mr.position.set(10.5, 0, 0.8);
+  mr.position.set(16.5, 0, 0.2);
   mr.rotation.y = -0.9;
   props.add(mr);
   const bs = busStop();
-  bs.position.set(-4.6, 0, 1.3);
-  bs.rotation.y = 0.15;
+  bs.position.set(-5.2, 0, 6.3);
+  bs.rotation.y = Math.PI - 0.2;
   props.add(bs);
   const kt = keiTruck();
-  kt.position.set(6.2, 0, 1.0);
-  kt.rotation.y = Math.PI - 0.04;
-  props.add(kt);
+  kt.position.set(12.5, 0, 0.6);
+  kt.rotation.y = Math.PI + 0.25;
+    props.add(kt);
   props.add(guardrail(8.6, 13.6, 1.55));
   props.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) {

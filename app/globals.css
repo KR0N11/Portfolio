@@ -456,3 +456,9 @@ kbd {
     line-height: 20px;
   }
 }
+
+/* the machine draws its own links; the old bar and veil stay off its page */
+body:has([data-pingdrop]) .sitebar,
+body:has([data-pingdrop]) .veil {
+  display: none;
+}

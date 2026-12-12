@@ -23,6 +23,8 @@ export type Engine = {
   /** called every frame before drawing, with seconds since start and since last frame */
   onFrame: ((t: number, dt: number) => void) | null;
   stats: () => { calls: number; tris: number };
+  /** what is under a point on the canvas (-1..1 each way): a can's slug, "operator", or null */
+  pick: (x: number, y: number) => string | null;
   dispose: () => void;
 };
 
@@ -78,7 +80,9 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   scene.add(m.group);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
-  const pose: Pose = { pos: new THREE.Vector3(-2.6, 1.2, 8.0), target: new THREE.Vector3(0.3, 1.12, 0), fov: 28, roll: 0 };
+  const ray = new THREE.Raycaster();
+  const targets: THREE.Object3D[] = [...m.samples.flatMap((s) => [s.mesh, s.button]), m.sticker];
+  const pose: Pose = { pos: new THREE.Vector3(-4.6, 1.3, 5.0), target: new THREE.Vector3(0.9, 1.05, -0.6), fov: 30, roll: 0 };
 
   // every puff material wants the sun in view space each frame
   const puffMats: THREE.ShaderMaterial[] = [];
@@ -95,6 +99,11 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     pose,
     onFrame: null,
     stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+    pick: (x, y) => {
+      ray.setFromCamera(new THREE.Vector2(x, y), camera);
+      const hit = ray.intersectObjects(targets, false)[0];
+      return (hit?.object.userData.slug as string) ?? null;
+    },
     dispose: () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
