@@ -85,25 +85,29 @@ function lowerTexture() {
   return canvasTexture(1000, 940, (c) => {
     c.fillStyle = P.body;
     c.fillRect(0, 0, 1000, 940);
-    c.fillStyle = P.sheen;
-    for (let y = 300; y < 600; y += 46) c.fillRect(0, y, 1000, 20);
+    // two thin pinstripes, the cold colour, like the factory livery
+    c.fillStyle = P.cold;
+    c.fillRect(0, 300, 1000, 7);
+    c.fillRect(0, 318, 1000, 3);
     // pickup opening: 120..330 mm from the floor, canvas y = 1000 - mm
     c.fillStyle = P.chromeMid;
     c.beginPath();
     c.roundRect(186, 656, 628, 238, 22);
     c.fill();
-    c.fillStyle = "#7d8fa0";
+    c.fillStyle = "#8D93B8";
     c.beginPath();
     c.roundRect(200, 670, 600, 210, 16);
     c.fill();
     // the flap: a smoked panel hung from the top lip, its own shadow under the lip
-    c.fillStyle = "#5F6F80";
-    c.fillRect(214, 682, 572, 26);
-    c.fillStyle = "#93A3B2";
-    c.fillRect(214, 708, 572, 4);
-    c.fillStyle = "#6C7C8C";
+    c.fillStyle = "#6E7499";
+    c.fillRect(214, 682, 572, 22);
+    // the hinge: a steel rod along the top of the flap
+    c.fillStyle = P.chromeMid;
+    c.fillRect(214, 704, 572, 8);
+    c.fillStyle = "#A9AFD0";
+    c.fillRect(214, 712, 572, 3);
+    c.fillStyle = "#7A80A8";
     c.fillRect(214, 852, 572, 14);
-    txt(c, "PUSH", 500, 800, 30, "#A9B7C3", "center");
     txt(c, "とりだしぐち", 500, 642, 26, P.plinth, "center");
     // operator sticker: white laminated plate
     c.save();
@@ -350,7 +354,7 @@ export function machine(): Machine {
   // header, sticking out 2 cm
   const head = new THREE.MeshToonMaterial({ map: headerTexture(), gradientMap: toon(P.body).gradientMap });
   // lit from inside after dark (see engine): how strongly
-  head.userData.lit = 0.85;
+  head.userData.lit = 0.9;
   const header = box(1.0, 0.27, frontDepth + 0.02, 0, 1.56 + 0.135, fz + 0.01, [toon(P.header), toon(P.header), toon(P.header), toon(P.header), head, toon(P.header)] as unknown as THREE.Material);
   outline(header, P.bodyShade, 0.006);
 
@@ -379,7 +383,7 @@ export function machine(): Machine {
   ROW_SHELF.forEach((shelfY, row) => {
     box(WIN.x1 - WIN.x0, 0.006, 0.07, (WIN.x0 + WIN.x1) / 2, shelfY, FACE + 0.035, toon(P.chromeMid));
     const strip = new THREE.MeshToonMaterial({ map: stripTexture(row), gradientMap: toon(P.body).gradientMap });
-    strip.userData.lit = 0.6;
+    strip.userData.lit = 0.9;
     box(WIN.x1 - WIN.x0, STRIP_H, 0.03, (WIN.x0 + WIN.x1) / 2, shelfY - STRIP_H / 2, FACE + 0.06, [chrome, chrome, chrome, chrome, strip, chrome] as unknown as THREE.Material);
     ITEMS.filter((i) => i.row === row).forEach((it) => {
       const sunny = it.col < 3;
@@ -395,7 +399,7 @@ export function machine(): Machine {
       tex.anisotropy = 8;
       const prof = PROFILES[it.container];
       const canMat = new THREE.MeshToonMaterial({ map: tex, gradientMap: CAN_RAMP });
-      canMat.userData.lit = 0.5;
+      canMat.userData.lit = 0.95;
       const mats: THREE.Material[] = [canMat];
       const mesh = new THREE.Mesh(containerGeometry(it.container), mats[0]);
       const home = new THREE.Vector3(colX(it.col), shelfY + 0.003, FACE + 0.04);

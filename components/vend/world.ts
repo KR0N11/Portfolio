@@ -73,10 +73,14 @@ function ground() {
           float h = h21(id);
           // each field planted a little differently: the patchwork
           vec3 rice = mix(uRice, uRiceDeep, h * 0.8);
-          // rows, faded out where they would shimmer
-          float aa = fwidth(p.x / 0.34);
-          float row = step(0.55, fract(p.x / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.25, 0.7, aa));
-          rice = mix(rice, uRiceDeep * 0.92, row * 0.45);
+          // young plots are paler and yellower; one in ten is a fallow, weedy olive
+          if (h > 0.84) rice = mix(rice, vec3(0.80, 0.86, 0.50), 0.55);
+          else if (h > 0.76) rice = vec3(0.56, 0.62, 0.36);
+          // rows run one way or the other per plot, faded out where they would shimmer
+          float along = h21(id + 7.0) > 0.6 ? p.y : p.x;
+          float aa = fwidth(along / 0.34);
+          float row = step(0.55, fract(along / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.25, 0.7, aa));
+          rice = mix(rice, uRiceDeep * 0.92, row * (h > 0.76 && h <= 0.84 ? 0.1 : 0.3 + 0.25 * h21(id + 3.0)));
           // a few plots still flooded, rice just poking through: they hold the sky
           if (h < 0.16) {
             float glint = step(0.93, n21(vec2(p.x * 0.6 + uTime * 0.3, p.y * 3.0)));

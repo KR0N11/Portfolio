@@ -20,7 +20,7 @@ export const person = {
     public/profile/<pastime slug>/*    (photography, travel, games, anime)
 */
 export const profile = {
-  /* Said plainly, a few lines; the companies are picked out in gold. */
+  /* Said plainly, a few lines; the companies are picked out in blue. */
   intro: [
     "Hey, I'm Ping, based in Montréal. Right now I'm interning at ",
     { em: "Genetec" },

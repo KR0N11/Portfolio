@@ -1,97 +1,24 @@
 /*
-  A pixel game at night. Everything sits on a 4px grid: one art pixel is four
-  CSS pixels. Panels are 9-slice pixel frames, text is a bitmap face with a
-  hard drop shadow, and gold only marks what can be chosen.
+  The site is one scene (components/vend). This file only sets the page
+  under it: the summer haze colour, the two faces, focus rings, and the
+  plain "wrong turn" page.
 */
 :root {
-  --px: 4px;
-
-  --abyss: #04090d;
-  --ink: #071016;
-  --panel: #12262e;
-  --rim: #aad6cc;
-  --fg: #f2ead6;
-  --dim: #9fb8b2;
-  --acc: #ffd56b;
-  --acc-hi: #fff6c8;
-
-  /* older names, kept so every page reads from the same palette */
-  --night: var(--panel);
-  --bone: var(--fg);
-  --bone-dim: #ddd5c1;
-  --label: var(--fg);
-  --muted: var(--dim);
-  --grace: var(--acc);
-  --pale: var(--acc-hi);
-
-  --pixel: var(--font-pixel), "Jersey 15", monospace;
+  --ink: #283a5b;
+  --cream: #f7f2e4;
+  --haze: #cfe6f2;
+  --cold: #2f6fd0;
+  --round: var(--font-round), "M PLUS Rounded 1c", system-ui, sans-serif;
   --read: var(--font-read), system-ui, sans-serif;
-  --serif: var(--pixel);
-  --caps: var(--pixel);
-  --display: var(--pixel);
-  --title: var(--pixel);
-  --fell: var(--pixel);
-
-  /* hard pixel shadows: a drop for body text, a full outline for titles */
-  --drop: 0 var(--px) 0 var(--ink);
-  --outline: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink),
-    4px 4px 0 var(--ink), 0 8px 0 var(--ink), 4px 8px 0 var(--ink);
-  /* the same for small text on phones, where a 4px outline swallows the letters */
-  --outline-sm: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink),
-    2px 2px 0 var(--ink), 0 4px 0 var(--ink);
-
-  --gutter: clamp(16px, 4vw, 56px);
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
-  :root {
-    --px: 2px;
-  }
-}
-
-* {
-  box-sizing: border-box;
 }
 
 html,
 body {
   margin: 0;
-  color: var(--fg);
-  font-family: var(--pixel);
-  font-size: 24px;
-  font-variant-ligatures: none;
-  -webkit-font-smoothing: none;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* The plain pages stand under a dithered night sky (the scenes cover it). */
-body {
-  background: var(--abyss);
-  image-rendering: pixelated;
-}
-/* On its own fixed layer: iPhone Safari ignores background-attachment: fixed,
-   which left a hard edge where the picture ended partway down the page. */
-body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100lvh;
-  z-index: -1;
-  background: url(/pixel/sky.png) 50% 0 / 2560px 1600px no-repeat;
-  pointer-events: none;
-}
-/* Stars stay out of the centred text column; phones are all column, so none. */
-@media (max-width: 640px) {
-  body::before {
-    background-image: url(/pixel/sky-plain.png);
-  }
-}
-img,
-video {
-  image-rendering: auto;
+  background: var(--haze);
+  color: var(--ink);
+  font-family: var(--read);
+  -webkit-font-smoothing: antialiased;
 }
 
 button {
@@ -100,20 +27,17 @@ button {
 }
 
 a {
-  color: var(--acc);
-}
-a:hover {
-  color: var(--acc-hi);
+  color: var(--cold);
 }
 
 ::selection {
-  background: var(--acc);
-  color: var(--ink);
+  background: var(--cold);
+  color: #fff;
 }
 
 :focus-visible {
-  outline: var(--px) solid var(--acc);
-  outline-offset: var(--px);
+  outline: 3px solid var(--cold);
+  outline-offset: 2px;
 }
 
 .sr-only {
@@ -125,340 +49,31 @@ a:hover {
   white-space: nowrap;
 }
 
-/* The name, in gold with a pixel outline, like a game's title card. */
-.title-card {
-  font-family: var(--pixel);
-  font-weight: 400;
-  line-height: 1;
-  color: var(--acc);
-  text-shadow: var(--outline);
-}
-
-/* A dialogue panel: dark teal fill, light rim, dark outline, rounded pixel corners. */
-.win {
-  border-style: solid;
-  border-width: calc(6 * var(--px));
-  border-image: url(/pixel/win.png) 6 fill / calc(6 * var(--px)) / 0 stretch;
-  image-rendering: pixelated;
-  padding: calc(4 * var(--px)) calc(5 * var(--px));
-  color: var(--fg);
-  text-shadow: none;
-}
-/* The same rim with no fill, around photos and recordings. */
-.frame-px {
-  border-style: solid;
-  border-width: calc(6 * var(--px));
-  border-image: url(/pixel/frame.png) 6 / calc(6 * var(--px)) / 0 stretch;
-  image-rendering: pixelated;
-}
-
-/* Key prompts: a small chipped tile. */
-kbd {
-  display: inline-block;
-  min-width: calc(7 * var(--px));
-  padding: var(--px) calc(2 * var(--px)) calc(2 * var(--px));
-  font-family: var(--pixel);
-  font-size: 20px;
-  line-height: 1;
-  text-align: center;
-  color: var(--fg);
-  text-shadow: none;
-  background: var(--panel);
-  box-shadow: inset 0 calc(-1 * var(--px)) 0 rgba(0, 0, 0, 0.35);
-  clip-path: polygon(
-    var(--px) 0,
-    calc(100% - var(--px)) 0,
-    100% var(--px),
-    100% calc(100% - var(--px)),
-    calc(100% - var(--px)) 100%,
-    var(--px) 100%,
-    0 calc(100% - var(--px)),
-    0 var(--px)
-  );
-}
-
-/* Ruined towers and grass: the ground at the end of a plain page. Pages
-   leave room for it, so text never sits on the art. */
-.horizon {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 288px;
-  background: url(/pixel/horizon.png) 50% 100% / 4096px 288px repeat-x;
-  image-rendering: pixelated;
-  pointer-events: none;
-  z-index: 0;
-}
-@media (max-width: 640px) {
-  .horizon {
-    height: 144px;
-    background-size: 2048px 144px;
-  }
-}
-
-/* Blinking pointer, in steps like a game cursor. */
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-@keyframes nudge {
-  50% {
-    transform: translateX(var(--px));
-  }
-}
-
-/* Links + sound, top right on every page. */
-.sitebar {
-  position: absolute;
-  top: clamp(16px, 3.6vh, 34px);
-  right: var(--gutter);
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  padding: 6px 12px;
-  margin-right: -12px;
-  font-family: var(--pixel);
-  font-size: 20px;
-  text-shadow: var(--drop);
-}
-.sitebar a,
-.sitebar .sound {
-  color: var(--fg);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.sitebar a:hover,
-.sitebar .sound:hover {
-  color: var(--acc-hi);
-}
-.sitebar a[aria-current="page"] {
-  color: var(--acc);
-  pointer-events: none;
-}
-.sitebar .sound {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-}
-.sitebar .sound > span {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--px);
-  height: 12px;
-}
-.sitebar .sound > span > span {
-  width: var(--px);
-  background: var(--acc);
-  box-shadow: 0 var(--px) 0 var(--ink);
-  animation: eq 1.4s steps(3) infinite alternate;
-  transform-origin: bottom;
-}
-.sitebar .sound[data-muted="true"] > span {
-  display: none;
-}
-@media (max-width: 640px) {
-  .sitebar {
-    top: 12px;
-    left: var(--gutter);
-    right: var(--gutter);
-    justify-content: space-between;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    font-size: 17px;
-    text-shadow: var(--outline-sm);
-  }
-}
-/* Phones on their side: the links stay in the corner, clear of the art. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .sitebar {
-    top: 4px;
-    gap: 14px;
-    padding: 0;
-    margin: 0;
-    font-size: 18px;
-    text-shadow: var(--outline-sm);
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
-  .sitebar {
-    gap: 6px;
-    font-size: 16px;
-  }
-}
-/* Full-size tap targets without changing the look. */
-@media (max-width: 640px), (pointer: coarse) {
-  .sitebar a,
-  .sitebar .sound {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .crumbs a {
-    min-height: 44px;
-  }
-}
-@media (max-width: 400px) {
-  .sitebar {
-    font-size: 16px;
-  }
-}
-
-/* Top bar shared by inner pages. */
-.crumbs {
-  position: absolute;
-  left: var(--gutter);
-  top: clamp(20px, 4vh, 40px);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  z-index: 5;
-  font-family: var(--pixel);
-  font-size: 20px;
-  color: var(--dim);
-  text-shadow: var(--drop);
-}
-.crumbs a {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(2 * var(--px));
-  color: var(--dim);
-  text-decoration: none;
-}
-.crumbs a svg {
-  filter: drop-shadow(0 var(--px) 0 var(--ink));
-}
-.crumbs a:hover {
-  color: var(--acc-hi);
-}
-.crumbs .here {
-  color: var(--dim);
-}
-.crumbs .sep {
-  color: var(--dim);
-}
-@media (max-width: 640px) {
-  .crumbs {
-    top: 54px;
-    font-size: 18px;
-    white-space: nowrap;
-  }
-  .crumbs a {
-    gap: 8px;
-  }
-}
-
-@keyframes eq {
-  from {
-    transform: scaleY(0.34);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-}
-
-/* 404 */
+/* A wrong turn: a small printed notice, like the ones taped to a machine. */
 .lost {
-  position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 0 var(--gutter) 288px;
-  text-align: center;
-  font-size: 24px;
-  color: var(--fg);
-  text-shadow: var(--drop);
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
 }
-.lost > :not(.horizon) {
-  position: relative;
-  z-index: 1;
+.lost-note {
+  max-width: 380px;
+  padding: 22px 26px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  rotate: -0.6deg;
 }
-.lost p {
-  margin: 0;
+.lost-note h1 {
+  margin: 0 0 6px;
+  font-family: var(--round);
+  font-weight: 800;
+  font-size: 26px;
 }
-.lost .lost-band {
-  font-size: clamp(40px, 6vw, 80px);
-  line-height: 1;
-  color: var(--acc);
-  text-shadow: var(--outline);
+.lost-note p {
+  margin: 0 0 14px;
+  line-height: 1.5;
 }
-.lost-say {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px 28px;
-}
-.lost a {
-  font-size: 24px;
-  color: var(--acc);
-  text-decoration: none;
-}
-.lost a:hover {
-  color: var(--acc-hi);
-}
-
-/* The debug screen (components/DevNotes.tsx): each line on its own dark block,
-   the way Minecraft's F3 screen sits over the world. */
-.debug {
-  position: fixed;
-  left: 8px;
-  top: 8px;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  font-family: var(--pixel);
-  font-size: 20px;
-  line-height: 24px;
-  color: var(--fg);
-  pointer-events: none;
-}
-.debug > div {
-  padding: 0 6px;
-  background: rgba(4, 9, 13, 0.82);
-  white-space: nowrap;
-}
-.debug span {
-  color: var(--dim);
-}
-.debug .debug-hint {
-  margin-top: 4px;
-  color: var(--dim);
-}
-@media (max-width: 640px) {
-  .debug {
-    font-size: 16px;
-    line-height: 20px;
-  }
-}
-
-/* the machine draws its own links; the old bar and veil stay off its page */
-body:has([data-pingdrop]) .sitebar,
-body:has([data-pingdrop]) .veil {
-  display: none;
+.lost-note a {
+  font-family: var(--round);
+  font-weight: 800;
 }

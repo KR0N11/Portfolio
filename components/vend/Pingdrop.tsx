@@ -36,6 +36,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
   const [tip, setTip] = useState<{ slug: string; x: number; y: number } | null>(null);
   const [noGL, setNoGL] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [time, setTime] = useState("day");
   const sound = useSyncExternalStore(subscribeSound, soundOn, () => false);
 
   /* open by URL, by menu, or by the scene: one path */
@@ -76,6 +77,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
       if (disposed || !canvas.current) return;
       const e = await createEngine(canvas.current);
       soundTime(e.light.name);
+      setTime(e.light.name);
       if (disposed) return e.dispose();
       dispose = e.dispose;
       const deep = slugFromHash();
@@ -156,7 +158,7 @@ export default function Pingdrop({ gallery, portrait }: Props) {
   const tipItem = tip ? (tip.slug === "operator" ? null : itemBySlug(tip.slug)) : null;
 
   return (
-    <div className={s.root} data-pingdrop data-phase={phase} data-open={open ? "" : undefined}>
+    <div className={s.root} data-pingdrop data-time={time} data-phase={phase} data-open={open ? "" : undefined}>
       <canvas
         ref={canvas}
         className={s.scene}
@@ -335,20 +337,6 @@ function Project({ slug }: { slug: string }) {
   const w = works.find((x) => x.slug === slug)!;
   return (
     <>
-      {w.hasVideo && (
-        <figure className={s.clip}>
-          <div style={{ aspectRatio: String(w.aspect ?? 16 / 10) }}>
-            <video src={`/clips/${slug}/demo.mp4`} poster={`/clips/${slug}/poster.webp`} autoPlay muted loop playsInline preload="metadata" />
-          </div>
-          <figcaption>{w.recording}</figcaption>
-        </figure>
-      )}
-      <ul className={s.what}>
-        {w.what.map((t) => (
-          <li key={t}>{t}</li>
-        ))}
-      </ul>
-      {w.note && <p className={s.note}>{w.note}</p>}
       <Facts
         rows={[
           ["種別", "Kind", w.kind],
@@ -363,6 +351,20 @@ function Project({ slug }: { slug: string }) {
           ],
         ]}
       />
+      {w.hasVideo && (
+        <figure className={s.clip}>
+          <div style={{ aspectRatio: String(w.aspect ?? 16 / 10) }}>
+            <video src={`/clips/${slug}/demo.mp4`} poster={`/clips/${slug}/poster.webp`} autoPlay muted loop playsInline preload="metadata" />
+          </div>
+          <figcaption>{w.recording}</figcaption>
+        </figure>
+      )}
+      <ul className={s.what}>
+        {w.what.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+      {w.note && <p className={s.note}>{w.note}</p>}
     </>
   );
 }

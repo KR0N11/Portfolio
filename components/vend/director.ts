@@ -81,7 +81,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     return { pos: local(c.x + dir.x * d, c.y + dir.y * d, c.z + dir.z * d), look: local(c.x, c.y - 0.02, c.z), fov: vfov };
   };
   /** crouched at the pickup flap */
-  const FLAP = () => ({ pos: local(0.12, 0.62, 1.4), look: local(0, 0.33, 0.3), fov: 44 });
+  const FLAP = () => ({ pos: local(0.12, 0.5, 1.3), look: local(0, 0.4, 0.3), fov: 44 });
   /** the can held up, the label about to unroll */
   /** stood up and turned round: the road, the fields and the sky behind the can */
   const HELD = () => ({ pos: local(0.1, 1.42, 0.95), look: local(-0.35, 1.52, 3.0), fov: opts.phone ? 52 : 40 });
@@ -223,7 +223,9 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     if (!active) return;
     const s = active;
     // the can that comes out is a copy of the sample, so the sample stays in the window
-    held = new THREE.Mesh(s.mesh.geometry, s.mesh.material);
+    // its own materials, kept out of the haze so the label stays crisp up close
+    const own = (m: THREE.Material) => Object.assign(m.clone(), { fog: false });
+    held = new THREE.Mesh(s.mesh.geometry, Array.isArray(s.mesh.material) ? s.mesh.material.map(own) : own(s.mesh.material));
     for (const c of s.mesh.children) held.add(c.clone());
     // no shadow: up close in the chute it reads as a dark smudge
     held.castShadow = false;
@@ -403,11 +405,15 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
   /* ---------- per frame ---------- */
   for (const s of e.machine.samples) s.button.userData.z0 = s.button.position.z;
   const tmp = new THREE.Vector3();
+  const holdParam = typeof location !== "undefined" ? new URLSearchParams(location.search).get("op") : null;
+  const HOLD = holdParam === null ? null : Number(holdParam);
   e.onFrame = (_t, dt) => {
     clock += dt;
     stateT += dt;
 
     if (state === "opener") {
+      // ?op=3.7 holds the opener at that second (for screenshots of one moment)
+      if (HOLD !== null) stateT = HOLD;
       const t = Math.min(stateT, END);
       // speed surges: the gust pulses but never runs backwards
       const warp = t + 0.09 * Math.sin((2 * Math.PI * t) / 1.1) * (1 - smooth(END - 1.6, END - 0.4, t));

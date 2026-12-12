@@ -1,18 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, Jersey_15, M_PLUS_Rounded_1c } from "next/font/google";
-import DevNotes from "@/components/DevNotes";
-import SiteBar from "@/components/SiteBar";
-import Veil from "@/components/Veil";
+import { IBM_Plex_Sans, M_PLUS_Rounded_1c } from "next/font/google";
 import { person } from "@/lib/content";
 import "./globals.css";
-
-/* The pixel face is for titles and menus, like a game's bitmap font. Mixed case
-   only: its capital S reads as a B when a whole word is set in capitals. */
-const pixel = Jersey_15({
-  variable: "--font-pixel",
-  subsets: ["latin"],
-  weight: "400",
-});
 
 /* The machine's face: labels, tags, the wordmark. Heavy weights only. */
 const round = M_PLUS_Rounded_1c({
@@ -29,7 +18,7 @@ const read = IBM_Plex_Sans({
   weight: ["400", "500"],
 });
 
-const description = "Ping Chun Lui, software developer. Eight software projects, each shown running.";
+const description = "Ping Chun Lui, software developer in Montréal. A vending machine on a country road: every can is a project, a job or something I do.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://pingchunlui.ca"),
@@ -41,9 +30,9 @@ export const metadata: Metadata = {
     siteName: "Ping Chun Lui",
     title: "Ping Chun Lui",
     description,
-    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Ping Chun Lui" }],
+    images: [{ url: "/og-pingdrop.jpg", width: 1200, height: 630, alt: "A pale green vending machine by a road through rice fields" }],
   },
-  twitter: { card: "summary_large_image", title: "Ping Chun Lui", description, images: ["/og.jpg"] },
+  twitter: { card: "summary_large_image", title: "Ping Chun Lui", description, images: ["/og-pingdrop.jpg"] },
   // Google Search Console ownership check
   verification: { google: "abDuj9V8E24-4UlyfIqXdLyJ5nlKLMtg7YLAc-85A0I" },
 };
@@ -74,18 +63,15 @@ const structuredData = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#04090d",
+  themeColor: "#CFE6F2",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${pixel.variable} ${read.variable} ${round.variable}`}>
+    <html lang="en" className={`${read.variable} ${round.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
         {children}
-        <SiteBar />
-        <Veil />
-        <DevNotes />
       </body>
     </html>
   );

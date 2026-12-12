@@ -44,6 +44,13 @@ async function fontsReady() {
   }
 }
 
+/** every value f gives for each object under root, flattened */
+function collect<T>(root: THREE.Object3D, f: (o: THREE.Object3D) => T[]) {
+  const out: T[] = [];
+  root.traverse((o) => out.push(...f(o)));
+  return out;
+}
+
 export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   await fontsReady();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -56,6 +63,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
 
   const light = currentLight();
   const SUN = sunVector(light);
+  let moths: THREE.Points | null = null;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(light.haze, light.fog[0], light.fog[1]);
   scene.add(sky(light.skyTop, light.skyLow, light.stars));
@@ -85,17 +93,48 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   GROUND_TINT.value.set(light.tint).lerp(new THREE.Color(1, 1, 1), 0.35);
   if (light.lamp > 0) {
     // the sign and the cans behind the glass are lit from inside
-    m.group.traverse((o) => {
-      const mat = (o as THREE.Mesh).material as THREE.MeshToonMaterial;
-      if (!mat?.userData?.lit) return;
+    const mats = (o: THREE.Object3D) => {
+      const mm = (o as THREE.Mesh).material;
+      return (Array.isArray(mm) ? mm : mm ? [mm] : []) as THREE.MeshToonMaterial[];
+    };
+    for (const mat of new Set(collect(m.group, mats))) {
+      if (!mat.userData?.lit) continue;
       mat.emissive.set("#ffffff").multiplyScalar(mat.userData.lit * light.lamp);
       mat.emissiveMap = mat.map;
       mat.needsUpdate = true;
-    });
+    }
     // the machine's tubes light whatever stands in front of it, and nothing far
-    const lamp = new THREE.PointLight("#E4F4FF", 1.6 * light.lamp, 5, 2);
-    lamp.position.set(0, 0.45, 1.5);
-    m.group.add(lamp);
+    // the painted body falls into the dark; only what is lit from inside stays bright
+    const dim = 1 - 0.42 * light.lamp;
+    const darker = (mat: THREE.Material) => {
+      const t = mat as THREE.MeshToonMaterial;
+      if (!t.isMeshToonMaterial || t.userData.lit) return mat;
+      const c = t.clone();
+      c.color.multiplyScalar(dim);
+      return c;
+    };
+    m.group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(darker) : darker(mesh.material);
+    });
+    // the light it throws on the ground: one flat, hard-edged shape, no halo
+    const pool = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 48),
+      new THREE.MeshBasicMaterial({ color: "#DDEBFF", transparent: true, opacity: 0.2 * light.lamp, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false }),
+    );
+    pool.rotation.x = -Math.PI / 2;
+    pool.scale.set(1.25, 1.6, 1);
+    pool.position.set(0, 0.07, 1.25);
+    m.group.add(pool);
+    if (light.name === "night") {
+      // three moths circling the sign
+      const mg = new THREE.BufferGeometry();
+      mg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
+      moths = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#3A3F5C", size: 3, sizeAttenuation: false }));
+      moths.frustumCulled = false;
+      m.group.add(moths);
+    }
   }
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
@@ -160,6 +199,14 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     U.uTime.value = t;
+    if (moths) {
+      const a = moths.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < 3; i++) {
+        const w = t * (2.1 + i * 0.7) + i * 2.1;
+        a.setXYZ(i, Math.sin(w) * (0.28 + 0.1 * i) + Math.sin(w * 3.7) * 0.04, 1.72 + Math.sin(w * 1.3) * 0.08, 0.42 + Math.cos(w) * 0.12);
+      }
+      a.needsUpdate = true;
+    }
     engine.onFrame?.(t, dt);
     camera.position.copy(pose.pos);
     camera.up.set(0, 1, 0);

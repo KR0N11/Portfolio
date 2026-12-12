@@ -262,11 +262,19 @@
 .unroll {
   position: relative;
   min-height: 100%;
-  background: var(--can);
+  /* still curved from the can: two hard steps of shade toward each edge */
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 calc(100% - 56px),
+      rgba(20, 30, 60, 0.08) calc(100% - 56px) calc(100% - 26px),
+      rgba(20, 30, 60, 0.16) calc(100% - 26px)
+    ),
+    var(--can);
   /* crimped rims, top and bottom, like the rolled edge of a can */
-  border-top: 10px solid transparent;
-  border-bottom: 10px solid transparent;
-  border-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 3px, transparent 3px 7px) 10;
+  border-top: 14px solid transparent;
+  border-bottom: 14px solid transparent;
+  border-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 3px, rgba(255, 255, 255, 0.18) 3px 5px, transparent 5px 8px) 14;
   animation: unroll 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes unroll {
@@ -326,7 +334,7 @@
 }
 .sheet {
   position: relative;
-  margin: 0 26px 26px 42px;
+  margin: 0 70px 26px 42px;
   padding: 26px 30px 26px;
   background: var(--cream);
   color: var(--ink);
@@ -564,7 +572,7 @@
     height: 120px;
   }
   .sheet {
-    margin: 0 12px 16px 26px;
+    margin: 0 36px 16px 26px;
     padding: 18px 16px 20px;
   }
   .title {
@@ -591,4 +599,18 @@
     translate: -12px -46%;
     pointer-events: none;
   }
+}
+
+/* after dark the printed paper sits in the machine's light, not daylight */
+[data-time="night"] .mast,
+[data-time="night"] .links,
+[data-time="night"] .menu,
+[data-time="night"] .hint,
+[data-time="night"] .skip {
+  filter: brightness(0.8) saturate(0.85);
+}
+[data-time="dusk"] .mast,
+[data-time="dusk"] .links,
+[data-time="dusk"] .menu {
+  filter: brightness(0.92);
 }
