@@ -106,7 +106,8 @@
   background: var(--cold);
 }
 .sound[aria-pressed="false"] {
-  background: #5e6496;
+  color: #ffb347;
+  background: var(--ink);
 }
 .links a:hover,
 .links a:focus-visible,
@@ -351,23 +352,23 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px 6px 6px;
+  padding: 6px 14px 6px 10px;
   background: #dfe4e8;
-  border: 2px solid #9aa4ae;
-  border-radius: 999px;
+  border: 2px solid #7d8894;
+  border-radius: 3px;
   font-family: var(--round);
   font-weight: 800;
   font-size: 14px;
   color: var(--ink);
   cursor: pointer;
 }
-/* the ring of a pull tab */
+/* a coin-return lever: a short grey bar with a notch */
 .ring {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 3px solid #9aa4ae;
-  background: var(--can);
+  width: 6px;
+  height: 18px;
+  border-radius: 2px;
+  background: #7d8894;
+  box-shadow: inset 0 -6px 0 #5c6a7a;
 }
 .tab:hover,
 .tab:focus-visible {
@@ -602,7 +603,8 @@
     font-size: 12px;
     white-space: nowrap;
   }
-  [data-open] .mast {
+  [data-open] .mast,
+  [data-open] .menuBtn {
     display: none;
   }
   .panel {
@@ -642,16 +644,15 @@
   }
 }
 
-/* after dark the printed paper sits in the machine's light, not daylight */
-[data-time="night"] .mast,
-[data-time="night"] .links,
-[data-time="night"] .menu,
-[data-time="night"] .hint,
-[data-time="night"] .skip {
-  filter: brightness(0.8) saturate(0.85);
+/* printed paper takes the hour's light: warm at golden, grey-blue after dark */
+.root[data-time="golden"] {
+  --cream: #f6e7cf;
 }
-[data-time="dusk"] .mast,
-[data-time="dusk"] .links,
-[data-time="dusk"] .menu {
-  filter: brightness(0.92);
+.root[data-time="dusk"] {
+  --cream: #e4dfdc;
+  --rule: #b9b3ad;
+}
+.root[data-time="night"] {
+  --cream: #c3c8d6;
+  --rule: #9da4b6;
 }

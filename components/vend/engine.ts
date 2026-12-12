@@ -159,7 +159,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     const poolMat = (o: number) =>
       new THREE.MeshBasicMaterial({ color: "#E6F1FF", transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
     for (const [near, far, depth, o, y] of [
-      [0.95, 1.7, 1.15, 0.3, 0.072],
+      [0.95, 1.7, 1.15, 0.42, 0.072],
       [1.0, 2.3, 1.75, 0.13, 0.07],
     ]) {
       const pool = new THREE.Mesh(fan(near, far, depth), poolMat(o));
@@ -171,7 +171,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       // three moths circling the sign
       const mg = new THREE.BufferGeometry();
       mg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
-      moths = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#2A2E45", size: 4, sizeAttenuation: false }));
+      moths = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#B8AC9A", size: 3, sizeAttenuation: false }));
       moths.frustumCulled = false;
       m.group.add(moths);
     }
