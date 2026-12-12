@@ -339,7 +339,7 @@ function Project({ slug }: { slug: string }) {
     <>
       <Facts
         rows={[
-          ["種別", "Kind", w.kind],
+          ["種別", "Kind", w.kind.replace(" · ", "\u00a0·\u00a0")],
           ["原材料名", "Ingredients", w.stack.join(", ")],
           ["製造者", "Maker", "Ping Chun Lui, Montréal"],
           [

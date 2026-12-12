@@ -378,6 +378,9 @@
   position: relative;
   margin: 0 70px 26px 42px;
   padding: 26px 30px 26px;
+  /* the label is read in the hand, under the machine's own light: always paper */
+  --cream: #f7f2e4;
+  --rule: #cfc7b0;
   background: var(--cream);
   color: var(--ink);
 }
