@@ -26,6 +26,11 @@ export type Light = {
   /** 0..1: how many stars, and whether the machine's own light matters */
   stars: number;
   lamp: number;
+  /** how strong the light on the ground in front of the machine is */
+  pool: number;
+  /** extra darkening for the unlit mountains and the clouds (1 = none) */
+  ridge: number;
+  cloud: number;
 };
 
 const L: Record<TimeName, Light> = {
@@ -41,10 +46,13 @@ const L: Record<TimeName, Light> = {
     hemi: 1.6,
     sunColor: "#FFF2DE",
     sun: 1.9,
-    sunDir: [0.8, 0.32, 0.5],
+    sunDir: [0.85, 0.26, 0.45],
     tint: "#F4F8FF",
     stars: 0,
     lamp: 0,
+    pool: 0,
+    ridge: 1,
+    cloud: 1,
   },
   // the art bible's afternoon, 16:30 in late July
   day: {
@@ -62,6 +70,9 @@ const L: Record<TimeName, Light> = {
     tint: "#FFFFFF",
     stars: 0,
     lamp: 0,
+    pool: 0,
+    ridge: 1,
+    cloud: 1,
   },
   // the sun nearly flat, everything warm on one side
   golden: {
@@ -70,15 +81,18 @@ const L: Record<TimeName, Light> = {
     skyLow: "#F8C99A",
     haze: "#EFCFAE",
     fog: [55, 560],
-    hemiSky: "#A79CD6",
-    hemiGround: "#B9B27E",
-    hemi: 1.1,
-    sunColor: "#FFB46E",
-    sun: 2.7,
-    sunDir: [-0.88, 0.27, 0.4],
-    tint: "#FFDDB8",
+    hemiSky: "#ABB2E6",
+    hemiGround: "#B3C08E",
+    hemi: 1.3,
+    sunColor: "#FFCB92",
+    sun: 2.2,
+    sunDir: [-0.95, 0.2, 0.22],
+    tint: "#FFE8CF",
     stars: 0,
     lamp: 0,
+    pool: 0,
+    ridge: 1,
+    cloud: 1,
   },
   // after sunset: pink low, blue high, no shadows to speak of
   dusk: {
@@ -96,13 +110,16 @@ const L: Record<TimeName, Light> = {
     tint: "#C9B9CF",
     stars: 0.25,
     lamp: 0.8,
+    pool: 0.35,
+    ridge: 0.8,
+    cloud: 0.95,
   },
   // the machine is the only lit thing for a kilometre
   night: {
     name: "night",
-    skyTop: "#1C2752",
-    skyLow: "#3B4C7E",
-    haze: "#33426C",
+    skyTop: "#0E1430",
+    skyLow: "#26315C",
+    haze: "#222C52",
     fog: [30, 380],
     hemiSky: "#5664A8",
     hemiGround: "#2A3650",
@@ -110,9 +127,12 @@ const L: Record<TimeName, Light> = {
     sunColor: "#B9C8F0",
     sun: 0.45,
     sunDir: [0.35, 0.8, -0.3],
-    tint: "#7584BA",
+    tint: "#6876AC",
     stars: 1,
     lamp: 1,
+    pool: 1,
+    ridge: 0.42,
+    cloud: 0.6,
   },
 };
 

@@ -450,6 +450,7 @@
 .facts a {
   color: var(--cold);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .photos {
   display: flex;
@@ -558,10 +559,10 @@
   .menu[data-show] {
     display: block;
   }
+  /* under the name plate, clear of the machine's flap */
   .hint,
   .skip {
-    top: auto;
-    bottom: 60px;
+    top: 70px;
     font-size: 12px;
     white-space: nowrap;
   }

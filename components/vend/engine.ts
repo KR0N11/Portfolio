@@ -11,7 +11,7 @@ import { P } from "./palette";
 import { currentLight, sunVector, type Light } from "./daylight";
 import { sky } from "./sky";
 import { U } from "./toon";
-import { GROUND_TINT, world } from "./world";
+import { GROUND_TINT, WATER, world } from "./world";
 
 export type Pose = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; roll: number };
 
@@ -42,6 +42,28 @@ async function fontsReady() {
   } catch {
     /* draw with the fallback face rather than not at all */
   }
+}
+
+/** morning mist: a low band lying in the paddies all round, thickest at the ground */
+function mist(color: string) {
+  const c = document.createElement("canvas");
+  c.width = 8;
+  c.height = 128;
+  const x = c.getContext("2d")!;
+  const g = x.createLinearGradient(0, 128, 0, 0);
+  g.addColorStop(0, "rgba(255,255,255,0.92)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.7)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 8, 128);
+  const tex = new THREE.CanvasTexture(c);
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(70, 70, 7, 64, 1, true),
+    new THREE.MeshBasicMaterial({ color, map: tex, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false }),
+  );
+  mesh.position.y = 2.2;
+  mesh.renderOrder = 1;
+  return mesh;
 }
 
 /** every value f gives for each object under root, flattened */
@@ -86,11 +108,16 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   scene.add(sun, sun.target);
 
   scene.add(world());
+  if (light.name === "morning") scene.add(mist(light.haze));
   const m = machine();
   m.group.rotation.y = -0.18;
   scene.add(m.group);
   // the fields take the time's tint, softened: they are lit by the sky too
   GROUND_TINT.value.set(light.tint).lerp(new THREE.Color(1, 1, 1), 0.35);
+  // water is a mirror of the sky, divided back out of the tint so it isn't tinted twice
+  WATER.value.set(light.skyLow).lerp(new THREE.Color(light.skyTop), 0.35).lerp(new THREE.Color(P.water), 0.3);
+  const gt = GROUND_TINT.value;
+  WATER.value.setRGB(WATER.value.r / Math.max(gt.r, 0.05), WATER.value.g / Math.max(gt.g, 0.05), WATER.value.b / Math.max(gt.b, 0.05));
   if (light.lamp > 0) {
     // the sign and the cans behind the glass are lit from inside
     const mats = (o: THREE.Object3D) => {
@@ -105,7 +132,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     }
     // the machine's tubes light whatever stands in front of it, and nothing far
     // the painted body falls into the dark; only what is lit from inside stays bright
-    const dim = 1 - 0.42 * light.lamp;
+    const dim = 1 - 0.3 * light.lamp;
     const darker = (mat: THREE.Material) => {
       const t = mat as THREE.MeshToonMaterial;
       if (!t.isMeshToonMaterial || t.userData.lit) return mat;
@@ -118,15 +145,28 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       if (!mesh.isMesh) return;
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(darker) : darker(mesh.material);
     });
-    // the light it throws on the ground: one flat, hard-edged shape, no halo
-    const pool = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 48),
-      new THREE.MeshBasicMaterial({ color: "#DDEBFF", transparent: true, opacity: 0.2 * light.lamp, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false }),
-    );
-    pool.rotation.x = -Math.PI / 2;
-    pool.scale.set(1.25, 1.6, 1);
-    pool.position.set(0, 0.07, 1.25);
-    m.group.add(pool);
+    // the light it throws on the ground: flat, hard-edged shapes spreading
+    // out from the lit face, mostly on the slab. No halo.
+    const fan = (near: number, far: number, depth: number) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-near / 2, 0);
+      sh.lineTo(near / 2, 0);
+      sh.lineTo(far / 2, depth);
+      sh.lineTo(-far / 2, depth);
+      sh.closePath();
+      return new THREE.ShapeGeometry(sh);
+    };
+    const poolMat = (o: number) =>
+      new THREE.MeshBasicMaterial({ color: "#E6F1FF", transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
+    for (const [near, far, depth, o, y] of [
+      [0.95, 1.7, 1.15, 0.2, 0.072],
+      [1.0, 2.3, 1.75, 0.09, 0.07],
+    ]) {
+      const pool = new THREE.Mesh(fan(near, far, depth), poolMat(o));
+      pool.rotation.x = Math.PI / 2;
+      pool.position.set(0, y, 0.36);
+      m.group.add(pool);
+    }
     if (light.name === "night") {
       // three moths circling the sign
       const mg = new THREE.BufferGeometry();
@@ -154,6 +194,14 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     const toSky = mat.uniforms.uFog.value.getHexString() === new THREE.Color(P.skyLow).getHexString();
     mat.uniforms.uFog.value.set(toSky ? light.skyLow : light.haze);
     mat.uniforms.uTint.value.set(light.tint);
+    if (toSky) mat.uniforms.uTint.value.multiplyScalar(light.cloud);
+  });
+  // the mountains are flat colour: take the hour's tint, and sink into the night
+  scene.traverse((o) => {
+    if (!o.userData.ridge) return;
+    const mat = ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).clone();
+    mat.color.multiply(new THREE.Color(light.tint)).multiplyScalar(light.ridge);
+    (o as THREE.Mesh).material = mat;
   });
 
   const engine: Engine = {

@@ -183,11 +183,22 @@ function headerTexture() {
     c.strokeText(word, x0, 180);
     c.fillStyle = "#3557C8";
     c.fillText(word, x0, 180);
+    // the i's dot is a little can, tipping as it drops into the word
     const pw = c.measureText("p").width;
     const iw = c.measureText("ı").width;
+    c.save();
+    c.translate(x0 + pw + iw / 2 + 4, 64);
+    c.rotate(0.38);
+    c.strokeStyle = "#FFFFFF";
+    c.lineWidth = 8;
     c.beginPath();
-    c.arc(x0 + pw + iw / 2, 112, 13, 0, Math.PI * 2);
+    c.roundRect(-13, -19, 26, 38, 7);
+    c.stroke();
+    c.fillStyle = P.hot;
     c.fill();
+    c.fillStyle = "#FFFFFF";
+    c.fillRect(-13, -5, 26, 8);
+    c.restore();
     txt(c, "ピンドロップ", x0 + w + 28, 112, 34, P.cold);
     txt(c, "PD-2006", x0 + w + 28, 168, 28, P.plinth, "left", 700);
   });
@@ -201,11 +212,12 @@ function stripTexture(row: number) {
     ITEMS.filter((i) => i.row === row).forEach((it) => {
       const x = it.col * 190;
       c.fillStyle = it.hot ? P.hot : P.cold;
-      c.fillRect(x + 12, 8, 166, 40);
-      txt(c, it.hot ? "あったか〜い" : "つめた〜い", x + 95, 38, 24, "#fff", "center");
+      c.fillRect(x + 12, 4, 166, 36);
+      txt(c, it.hot ? "あったか〜い" : "つめた〜い", x + 95, 31, 22, "#fff", "center");
+      // the price slot, above the button so the button never covers it
       c.fillStyle = "#283A5B";
-      c.fillRect(x + 30, 56, 130, 30);
-      txt(c, it.tag, x + 95, 80, 24, "#ffb347", "center", 800);
+      c.fillRect(x + 36, 44, 118, 30);
+      txt(c, it.tag, x + 95, 68, 23, "#ffb347", "center", 800);
     });
   });
 }

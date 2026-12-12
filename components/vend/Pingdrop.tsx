@@ -343,7 +343,7 @@ function Project({ slug }: { slug: string }) {
           ["原材料名", "Ingredients", w.stack.join(", ")],
           ["製造者", "Maker", "Ping Chun Lui, Montréal"],
           [
-            "お問い合わせ",
+            "お問合せ",
             "Source",
             <a key="r" href={w.repo} target="_blank" rel="noreferrer">
               {w.repo.replace("https://", "")}

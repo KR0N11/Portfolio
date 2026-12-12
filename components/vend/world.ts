@@ -22,7 +22,7 @@ function ground() {
     uGrass: { value: new THREE.Color(P.grass) },
     uRice: { value: new THREE.Color(P.rice) },
     uRiceDeep: { value: new THREE.Color(P.riceDeep) },
-    uWater: { value: new THREE.Color(P.water) },
+    uWater: WATER,
     uLevee: { value: new THREE.Color(P.levee) },
     uConcrete: { value: new THREE.Color(P.concrete) },
     uTime: U.uTime,
@@ -101,6 +101,8 @@ function ground() {
 
 /** the time of day tints the fields (see daylight.ts) */
 export const GROUND_TINT = { value: new THREE.Color(1, 1, 1) };
+/** flooded plots and the ditch hold the sky's colour at that hour */
+export const WATER = { value: new THREE.Color(P.water) };
 
 /* ---------- the road: a ribbon along a curve that bends away ---------- */
 
@@ -210,7 +212,10 @@ function ridgeRing(radius: number, base: number, amp: number, color: string, see
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
-  return new THREE.Mesh(g, flat(color, { side: THREE.DoubleSide, fog: false }));
+  const ridge = new THREE.Mesh(g, flat(color, { side: THREE.DoubleSide, fog: false }));
+  // unlit, so the time of day recolours it directly (engine.ts)
+  ridge.userData.ridge = true;
+  return ridge;
 }
 
 /* ---------- poles and wires ---------- */
@@ -341,12 +346,19 @@ function trees() {
   const cedar = new THREE.Group();
   const cedarMat = toon("#3F7660");
   const cedarShade = toon("#2F6B4F");
-  for (let x = -230; x < 80; x += 3.2 + rnd() * 3) {
-    const z = -150 - rnd() * 18;
-    const h = 11 + rnd() * 7 + 6 * Math.sin((x + 230) / 60);
-    for (let k = 0; k < 3; k++) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(h * (0.2 - k * 0.04), h * (0.55 - k * 0.1), 7), k % 2 ? cedarShade : cedarMat);
-      cone.position.set(x, h * (0.35 + k * 0.22), z);
+  // sugi: tall, narrow and ragged, many small tiers knocked out of line,
+  // grown in groves on the rising ground rather than a row of cones
+  for (let x = -230; x < 80; x += 1.6 + rnd() * 2.2) {
+    const grove = Math.sin(x / 23) + 0.6 * Math.sin(x / 9.0 + 1.3);
+    if (grove < -0.35 && rnd() < 0.8) continue;
+    const z = -148 - rnd() * 22 - 6 * Math.max(0, grove);
+    const h = 12 + rnd() * 8 + 7 * Math.max(0, grove);
+    const tiers = 6 + Math.floor(rnd() * 3);
+    for (let k = 0; k < tiers; k++) {
+      const w = h * 0.13 * (1 - k / (tiers + 1.5)) * (0.75 + rnd() * 0.5);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(w, h * 0.2, 6), k % 2 ? cedarShade : cedarMat);
+      cone.position.set(x + (rnd() - 0.5) * 0.35 * w * 4, h * (0.22 + (k * 0.7) / tiers), z + (rnd() - 0.5) * 0.4);
+      cone.rotation.z = (rnd() - 0.5) * 0.12;
       cedar.add(cone);
     }
   }
@@ -541,7 +553,7 @@ function bike() {
   const seat = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.05, 0.12, 2, 0.02), toon("#5B6180"));
   seat.position.set(-0.17, 0.89, 0);
   g.add(seat);
-  const basket = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.2, 0.3, 2, 0.02), toon(P.chrome));
+  const basket = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.2, 0.3, 2, 0.02), toon(P.chromeMid));
   basket.position.set(0.6, 0.9, 0);
   outline(basket, P.chromeDark, 0.004);
   g.add(basket);
