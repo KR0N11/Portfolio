@@ -487,7 +487,6 @@
 .facts a {
   color: var(--cold);
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 .photos {
   display: flex;

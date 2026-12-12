@@ -346,7 +346,20 @@ function Project({ slug }: { slug: string }) {
             "お問合せ",
             "Source",
             <a key="r" href={w.repo} target="_blank" rel="noreferrer">
-              {w.repo.replace("https://", "")}
+              {/* break only after a slash, never inside the repo's name */}
+              {w.repo
+                .replace("https://", "")
+                .split("/")
+                .map((part, i, all) => (
+                  <span key={part}>
+                    {part}
+                    {i < all.length - 1 && (
+                      <>
+                        /<wbr />
+                      </>
+                    )}
+                  </span>
+                ))}
             </a>,
           ],
         ]}
