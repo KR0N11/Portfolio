@@ -293,7 +293,7 @@ function Panel({ slug, gallery, portrait, onClose }: { slug: string; gallery: Pr
         <div className={s.seam} aria-hidden="true" />
         <button type="button" className={s.tab} onClick={onClose} aria-label="Put it down (Esc)">
           <span aria-hidden="true" className={s.ring} />
-          put it down
+          <span lang="ja">もどす</span> put it back
         </button>
         {it ? <LabelBand it={it} /> : <div className={s.band} />}
         <div className={s.sheet}>
