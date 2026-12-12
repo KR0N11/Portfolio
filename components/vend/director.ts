@@ -76,7 +76,8 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     const aspect = e.camera.aspect || 1.6;
     const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(vfov / 2)) * aspect);
     const d = Math.max(0.56 / Math.tan(hf / 2), 0.5 / Math.tan(THREE.MathUtils.degToRad(vfov / 2))) * 1.06;
-    const c = new THREE.Vector3(-0.07, 1.36, 0.3);
+    // on a phone the frame is tall: aim lower so the flap clears the bottom bar
+    const c = new THREE.Vector3(-0.07, opts.phone ? 1.16 : 1.36, 0.3);
     const dir = new THREE.Vector3(-0.1, 0.06, 1).normalize();
     return { pos: local(c.x + dir.x * d, c.y + dir.y * d, c.z + dir.z * d), look: local(c.x, c.y - 0.02, c.z), fov: vfov };
   };
@@ -84,9 +85,10 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
   const FLAP = () => ({ pos: local(0.12, 0.5, 1.3), look: local(0, 0.4, 0.3), fov: 44 });
   /** the can held up, the label about to unroll */
   /** stood up and turned round: the road, the fields and the sky behind the can */
-  const HELD = () => ({ pos: local(0.1, 1.42, 0.95), look: local(-0.35, 1.52, 3.0), fov: opts.phone ? 52 : 40 });
+  // on a phone the frame is tall: look down a little so the fields' horizon stays in it
+  const HELD = () => ({ pos: local(0.1, 1.42, 0.95), look: local(-0.35, opts.phone ? 1.12 : 1.52, 3.0), fov: opts.phone ? 52 : 40 });
   /** where the held can sits in front of the eye, in camera space: a little left, a little low */
-  const HAND = opts.phone ? new THREE.Vector3(0, 0.13, -0.75) : new THREE.Vector3(-0.21, -0.075, -0.6);
+  const HAND = opts.phone ? new THREE.Vector3(0, 0.06, -0.75) : new THREE.Vector3(-0.21, -0.075, -0.6);
 
   /* ---------- the opener's path ---------- */
   const F = front();
@@ -269,7 +271,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     return drop;
   };
   const fizzGeo = () => {
-    const n = 22;
+    const n = 12;
     const g = new THREE.BufferGeometry();
     const p = new Float32Array(n * 3);
     const v = new Float32Array(n * 3);
@@ -342,7 +344,7 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
     if (T >= 2.1 && T - dt < 2.1) sfx("pop");
     if (T >= 2.15 && !fizz) {
       sfx("fizz");
-      fizz = new THREE.Points(fizzGeo(), new THREE.PointsMaterial({ color: "#EAF6FF", size: 0.007, sizeAttenuation: true, map: dropTex(), transparent: true, depthWrite: false }));
+      fizz = new THREE.Points(fizzGeo(), new THREE.PointsMaterial({ color: "#D6EAF6", size: 0.005, sizeAttenuation: true, map: dropTex(), transparent: true, depthWrite: false }));
       const box = held.geometry.boundingBox!;
       fizz.position.copy(held.localToWorld(new THREE.Vector3(0, box.max.y, 0)));
       e.scene.add(fizz);

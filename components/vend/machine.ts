@@ -386,7 +386,8 @@ export function machine(): Machine {
   // light panel: flat and brighter than anything round it, no halo
   const panel = flat("#ffffff", { map: panelTexture() });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(WIN.x1 - WIN.x0, WIN.y1 - WIN.y0), panel);
-  back.position.set((WIN.x0 + WIN.x1) / 2, (WIN.y0 + WIN.y1) / 2, FACE + 0.002);
+  // just in front of the shell's front face (z 0.29), behind the cans
+  back.position.set((WIN.x0 + WIN.x1) / 2, (WIN.y0 + WIN.y1) / 2, 0.293);
   g.add(back);
 
   // two rows: a shelf, the samples, the tag strip and its buttons

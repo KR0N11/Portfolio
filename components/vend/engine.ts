@@ -132,7 +132,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     }
     // the machine's tubes light whatever stands in front of it, and nothing far
     // the painted body falls into the dark; only what is lit from inside stays bright
-    const dim = 1 - 0.3 * light.lamp;
+    const dim = 1 - 0.3 * light.pool * light.pool;
     const darker = (mat: THREE.Material) => {
       const t = mat as THREE.MeshToonMaterial;
       if (!t.isMeshToonMaterial || t.userData.lit) return mat;
@@ -159,8 +159,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     const poolMat = (o: number) =>
       new THREE.MeshBasicMaterial({ color: "#E6F1FF", transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
     for (const [near, far, depth, o, y] of [
-      [0.95, 1.7, 1.15, 0.2, 0.072],
-      [1.0, 2.3, 1.75, 0.09, 0.07],
+      [0.95, 1.7, 1.15, 0.3, 0.072],
+      [1.0, 2.3, 1.75, 0.13, 0.07],
     ]) {
       const pool = new THREE.Mesh(fan(near, far, depth), poolMat(o));
       pool.rotation.x = Math.PI / 2;
@@ -170,8 +170,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     if (light.name === "night") {
       // three moths circling the sign
       const mg = new THREE.BufferGeometry();
-      mg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
-      moths = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#3A3F5C", size: 3, sizeAttenuation: false }));
+      mg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
+      moths = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#2A2E45", size: 4, sizeAttenuation: false }));
       moths.frustumCulled = false;
       m.group.add(moths);
     }
@@ -249,7 +249,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     U.uTime.value = t;
     if (moths) {
       const a = moths.geometry.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         const w = t * (2.1 + i * 0.7) + i * 2.1;
         a.setXYZ(i, Math.sin(w) * (0.28 + 0.1 * i) + Math.sin(w * 3.7) * 0.04, 1.72 + Math.sin(w * 1.3) * 0.08, 0.42 + Math.cos(w) * 0.12);
       }

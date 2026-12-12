@@ -49,7 +49,7 @@ function ground() {
         /* shadows of clouds drifting over the fields: hard-edged patches */
         float cloudShadow(vec2 p) {
           vec2 q = p * 0.018 + vec2(uTime * 0.012, uTime * 0.004);
-          float n = n21(q) * 0.65 + n21(q * 2.3 + 4.1) * 0.35;
+          float n = n21(q) * 0.55 + n21(q * 2.3 + 4.1) * 0.3 + n21(q * 6.1 + 9.7) * 0.15;
           // kept off the machine's pad, which has no way to darken with them
           return step(0.62, n) * smoothstep(9.0, 16.0, length(p));
         }
@@ -60,10 +60,10 @@ function ground() {
           // paddies behind the machine's line and across the road
           // the worn dirt where people step off the road to the machine
           vec2 wp = vec2(p.x + 0.1, p.y - 1.5);
-          float worn = 1.0 - smoothstep(0.35, 0.75, length(wp * vec2(0.55, 1.6)) + 0.25 * n21(p * 6.0));
+          float worn = 1.0 - step(0.55, length(wp * vec2(0.55, 1.6)) + 0.25 * n21(p * 6.0));
           float paddy = step(p.y, -2.6) + step(9.0, p.y);
           vec3 g = uGrass * (0.9 + 0.12 * n21(p * 0.45) + 0.04 * h21(floor(p * 3.0)));
-          g = mix(g, vec3(0.42, 0.34, 0.22), worn * 0.8);
+          g = mix(g, vec3(0.56, 0.5, 0.36), worn * 0.7);
           if (paddy < 0.5) return g;
           vec2 cell = vec2(17.0, 11.0);
           vec2 q = (p + vec2(3.0, 0.4)) / cell;
@@ -91,7 +91,7 @@ function ground() {
       )
       .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = groundColor(vW.xz) * uTint;")
       // cloud shadows take the sun away, like a real shadow
-      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.directDiffuse *= 1.0 - 0.75 * cloudShadow(vW.xz);");
+      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.directDiffuse *= 1.0 - 0.45 * cloudShadow(vW.xz);");
   };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000, 1, 1), mat);
   m.rotation.x = -Math.PI / 2;
@@ -344,23 +344,32 @@ function trees() {
 
   // sugi cedars on the hill behind: dark, pointed, in a ragged row
   const cedar = new THREE.Group();
-  const cedarMat = toon("#3F7660");
-  const cedarShade = toon("#2F6B4F");
-  // sugi: tall, narrow and ragged, many small tiers knocked out of line,
-  // grown in groves on the rising ground rather than a row of cones
-  for (let x = -230; x < 80; x += 1.6 + rnd() * 2.2) {
+  const cedarMat = toon("#2E5A47");
+  const cedarShade = toon("#264F3E");
+  // sugi: tall, narrow, nearly flat-topped dark columns on bare trunks,
+  // packed into groves on the rising ground. One lathe per tree with a
+  // ragged profile, so no tree is a stack of cones.
+  const bareTrunk = toon("#5A4A3E");
+  for (let x = -230; x < 80; x += 1.3 + rnd() * 1.8) {
     const grove = Math.sin(x / 23) + 0.6 * Math.sin(x / 9.0 + 1.3);
-    if (grove < -0.35 && rnd() < 0.8) continue;
+    if (grove < -0.2 && rnd() < 0.85) continue;
     const z = -148 - rnd() * 22 - 6 * Math.max(0, grove);
-    const h = 12 + rnd() * 8 + 7 * Math.max(0, grove);
-    const tiers = 6 + Math.floor(rnd() * 3);
-    for (let k = 0; k < tiers; k++) {
-      const w = h * 0.13 * (1 - k / (tiers + 1.5)) * (0.75 + rnd() * 0.5);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(w, h * 0.2, 6), k % 2 ? cedarShade : cedarMat);
-      cone.position.set(x + (rnd() - 0.5) * 0.35 * w * 4, h * (0.22 + (k * 0.7) / tiers), z + (rnd() - 0.5) * 0.4);
-      cone.rotation.z = (rnd() - 0.5) * 0.12;
-      cedar.add(cone);
+    const h = 13 + rnd() * 7 + 7 * Math.max(0, grove);
+    const w = h * (0.085 + rnd() * 0.03);
+    const prof: THREE.Vector2[] = [new THREE.Vector2(0, h * 0.26)];
+    for (let i = 0; i <= 9; i++) {
+      const t = i / 9;
+      const r = w * (1 - Math.pow(t, 1.8) * 0.72) * (0.82 + rnd() * 0.36);
+      prof.push(new THREE.Vector2(r, h * (0.28 + t * 0.7)));
     }
+    prof.push(new THREE.Vector2(0, h));
+    const crown = new THREE.Mesh(new THREE.LatheGeometry(prof, 7), rnd() < 0.5 ? cedarMat : cedarShade);
+    crown.position.set(x, 0, z);
+    crown.rotation.y = rnd() * Math.PI;
+    cedar.add(crown);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.12, w * 0.16, h * 0.3, 5), bareTrunk);
+    tr.position.set(x, h * 0.15, z);
+    cedar.add(tr);
   }
   g.add(cedar);
   bake(cedar);

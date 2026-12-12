@@ -35,14 +35,36 @@
 }
 
 /* ---------- name plate and links ---------- */
+/* an enamel plate, screwed on: cream, a double ink rule, two screw heads */
 .mast {
   position: absolute;
   top: 22px;
   left: 26px;
-  padding: 8px 14px 9px;
+  padding: 9px 26px 10px;
   background: var(--cream);
-  border-left: 6px solid var(--cold);
+  border: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -6px;
+  border-radius: 4px;
   pointer-events: none;
+}
+.mast::before,
+.mast::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #b7c0c8;
+  border: 1px solid #7d8894;
+}
+.mast::before {
+  left: 9px;
+}
+.mast::after {
+  right: 9px;
 }
 .name {
   margin: 0;
@@ -57,15 +79,14 @@
   font-weight: 500;
   color: var(--ink2);
 }
+/* the links are price slots, like the ones under each can */
 .links {
   position: absolute;
-  top: 24px;
+  top: 26px;
   right: 26px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 8px;
-  background: var(--cream);
+  gap: 6px;
   font-family: var(--round);
   font-weight: 800;
   font-size: 14px;
@@ -74,21 +95,27 @@
 .sound {
   all: unset;
   cursor: pointer;
-  color: var(--ink);
-  padding: 3px 8px;
+  color: #ffb347;
+  background: var(--ink);
+  padding: 4px 10px;
+  border-radius: 2px;
 }
 .sound {
-  border-left: 1px solid var(--rule);
+  margin-left: 6px;
+  color: #fff;
+  background: var(--cold);
 }
 .sound[aria-pressed="false"] {
-  color: var(--ink2);
+  background: #5e6496;
 }
 .links a:hover,
 .links a:focus-visible,
 .sound:hover,
 .sound:focus-visible {
-  background: var(--ink);
-  color: var(--cream);
+  background: var(--cream);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 
 /* ---------- the lineup: a price list taped up ---------- */
@@ -215,17 +242,27 @@
 .hint {
   position: absolute;
   left: 50%;
-  top: 24px;
+  top: 30px;
   translate: -50% 0;
   margin: 0;
   font-family: var(--round);
   font-weight: 800;
   font-size: 14px;
   color: var(--ink);
+  pointer-events: none;
+}
+/* the hint is a small sticker; the skip line is just small print */
+.hint {
   background: var(--cream);
   border: 2px solid var(--ink);
   padding: 4px 12px;
-  pointer-events: none;
+}
+.skip {
+  font-size: 13px;
+  opacity: 0.8;
+}
+[data-time="night"] .skip {
+  color: #e6ecf6;
 }
 .hint {
   animation: appear 500ms 400ms both;
@@ -510,7 +547,7 @@
   .mast {
     top: 12px;
     left: 12px;
-    padding: 6px 10px;
+    padding: 6px 22px;
   }
   .name {
     font-size: 20px;
