@@ -86,7 +86,6 @@ export const profile = {
       ratios: [1],
       name: "Manga & Anime",
       list: ["Frieren: Beyond Journey's End", "KonoSuba", "Jujutsu Kaisen"],
-      also: "Also: the Fate series and Rampart of Ice.",
     },
   ] as {
     slug: string;
