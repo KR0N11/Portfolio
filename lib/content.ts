@@ -78,7 +78,7 @@ export const profile = {
       alts: ["Rainbow Six Siege clip, aiming down a hallway"],
       ratios: [16 / 9],
       name: "Games",
-      line: "Peak Emerald on Siege. (Rather be a Siege player than a League gooner.)",
+      line: "Peak Emerald on Siege. Always seeing green.",
     },
     {
       slug: "anime",
