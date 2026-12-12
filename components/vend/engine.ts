@@ -85,7 +85,6 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
 
   const light = currentLight();
   const SUN = sunVector(light);
-  let moths: THREE.Points | null = null;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(light.haze, light.fog[0], light.fog[1]);
   scene.add(sky(light.skyTop, light.skyLow, light.stars));
@@ -167,14 +166,6 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       pool.position.set(0, y, 0.36);
       m.group.add(pool);
     }
-    if (light.name === "night") {
-      // three moths circling the sign
-      const mg = new THREE.BufferGeometry();
-      mg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
-      moths = new THREE.Points(mg, new THREE.PointsMaterial({ color: "#B8AC9A", size: 3, sizeAttenuation: false }));
-      moths.frustumCulled = false;
-      m.group.add(moths);
-    }
   }
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
@@ -247,14 +238,6 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     U.uTime.value = t;
-    if (moths) {
-      const a = moths.geometry.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < 4; i++) {
-        const w = t * (2.1 + i * 0.7) + i * 2.1;
-        a.setXYZ(i, Math.sin(w) * (0.28 + 0.1 * i) + Math.sin(w * 3.7) * 0.04, 1.72 + Math.sin(w * 1.3) * 0.08, 0.42 + Math.cos(w) * 0.12);
-      }
-      a.needsUpdate = true;
-    }
     engine.onFrame?.(t, dt);
     camera.position.copy(pose.pos);
     camera.up.set(0, 1, 0);
