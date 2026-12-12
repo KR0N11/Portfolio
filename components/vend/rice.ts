@@ -1,0 +1,145 @@
+/*
+  Rice plants in the paddies near the machine: one instanced mesh of crossed
+  cards, each card a clump of blades drawn on a canvas, cut out by alpha.
+  Rows run along x like the planted rows; levees, the ditch and the road stay
+  bare. Further out the ground shader's painted rows take over.
+*/
+import * as THREE from "three";
+import { seeded } from "./puff";
+import { RAMP, U } from "./toon";
+
+/** verge weeds: short mixed blades, white clover heads, the odd yellow */
+function weedTexture() {
+  const cv = document.createElement("canvas");
+  cv.width = 128;
+  cv.height = 64;
+  const c = cv.getContext("2d")!;
+  const r = seeded(13);
+  const greens = ["#3C8A34", "#4FA03A", "#67B446", "#82C452"];
+  for (let i = 0; i < 60; i++) {
+    const x = 4 + r() * 120;
+    const h = 22 + r() * 40;
+    const lean = (r() - 0.5) * 20;
+    c.fillStyle = greens[Math.floor(r() * 4)];
+    c.beginPath();
+    c.moveTo(x - 2, 64);
+    c.quadraticCurveTo(x + lean * 0.4, 64 - h * 0.6, x + lean, 64 - h);
+    c.quadraticCurveTo(x + lean * 0.4 + 1.2, 64 - h * 0.6, x + 2, 64);
+    c.fill();
+  }
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = i === 3 ? "#F2D74A" : "#F7F7F2";
+    c.beginPath();
+    c.arc(8 + r() * 112, 22 + r() * 26, 3 + r() * 1.5, 0, Math.PI * 2);
+    c.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function clumpTexture() {
+  const cv = document.createElement("canvas");
+  cv.width = 128;
+  cv.height = 128;
+  const c = cv.getContext("2d")!;
+  const r = seeded(31);
+  // dark blades at the back, sunlit ones in front: the rice's own shading
+  const greens = ["#2F7F2A", "#3E9A2E", "#55B235", "#74C843", "#94DA58"];
+  for (let i = 0; i < 46; i++) {
+    const g = Math.min(4, Math.floor((i / 46) * 5 + r() * 0.8));
+    const x = 8 + r() * 112;
+    const h = 70 + r() * 56;
+    const lean = (r() - 0.5) * 36;
+    c.fillStyle = greens[g];
+    c.beginPath();
+    c.moveTo(x - 2.4, 128);
+    c.quadraticCurveTo(x + lean * 0.4, 128 - h * 0.6, x + lean, 128 - h);
+    c.quadraticCurveTo(x + lean * 0.4 + 1.6, 128 - h * 0.6, x + 2.4, 128);
+    c.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** is this ground point planted? Same grid as the ground shader's paddies. */
+function planted(x: number, z: number) {
+  if (!(z < -2.9 || z > 9.4)) return false;
+  const cx = 17, cz = 11;
+  const qx = (x + 3) / cx, qz = (z + 0.4) / cz;
+  const fx = qx - Math.floor(qx), fz = qz - Math.floor(qz);
+  const lev = Math.min(Math.min(fx, 1 - fx) * cx, Math.min(fz, 1 - fz) * cz);
+  return lev > 0.6;
+}
+
+export function rice(opts: { x0: number; x1: number; z0: number; z1: number }) {
+  const r = seeded(77);
+  const spots: [number, number, number][] = [];
+  for (let z = opts.z0; z < opts.z1; z += 0.34) {
+    for (let x = opts.x0; x < opts.x1; x += 0.5 + r() * 0.12) {
+      const px = x + (r() - 0.5) * 0.12, pz = z + (r() - 0.5) * 0.06;
+      if (planted(px, pz)) spots.push([px, pz, 0.85 + r() * 0.35]);
+    }
+  }
+  return cards(spots, clumpTexture(), 0.62, 0.62, r);
+}
+
+/** low weeds scattered over the verges: rects to fill, avoiding nothing else */
+export function weeds(zones: { x0: number; x1: number; z0: number; z1: number }[]) {
+  const r = seeded(19);
+  const spots: [number, number, number][] = [];
+  for (const zn of zones) {
+    const n = Math.round((zn.x1 - zn.x0) * (zn.z1 - zn.z0) * 5);
+    for (let i = 0; i < n; i++) spots.push([zn.x0 + r() * (zn.x1 - zn.x0), zn.z0 + r() * (zn.z1 - zn.z0), 0.7 + r() * 0.6]);
+  }
+  return cards(spots, weedTexture(), 0.6, 0.3, r);
+}
+
+function cards(spots: [number, number, number][], map: THREE.Texture, w: number, hgt: number, r: () => number) {
+  // two crossed cards, pivot at the root
+  const a = new THREE.PlaneGeometry(w, hgt);
+  a.translate(0, hgt / 2, 0);
+  const b = a.clone().rotateY(Math.PI / 2.6);
+  const geo = mergeTwo(a, b);
+  const mat = new THREE.MeshToonMaterial({ map, gradientMap: RAMP, alphaTest: 0.5, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = U.uTime;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTime;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vec3 root = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        // a wave runs through the field, the same direction as the painted one
+        float w = sin(uTime * 2.2 - root.x * 0.35 - root.z * 0.12) * 0.5 + 0.5;
+        transformed.x += position.y * position.y * (0.25 + 0.35 * w);
+        transformed.z += position.y * position.y * 0.08 * sin(uTime * 1.3 + root.x);`,
+      );
+  };
+  const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  spots.forEach(([x, z, s], i) => {
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (r() - 0.5) * 0.5);
+    m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
+    mesh.setMatrixAt(i, m);
+  });
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function mergeTwo(a: THREE.BufferGeometry, b: THREE.BufferGeometry) {
+  const g = new THREE.BufferGeometry();
+  for (const k of ["position", "normal", "uv"]) {
+    const A = a.attributes[k].array as Float32Array, B = b.attributes[k].array as Float32Array;
+    const out = new Float32Array(A.length + B.length);
+    out.set(A);
+    out.set(B, A.length);
+    g.setAttribute(k, new THREE.BufferAttribute(out, a.attributes[k].itemSize));
+  }
+  const ia = a.index!.array, ib = b.index!.array;
+  const n = a.attributes.position.count;
+  g.setIndex([...ia, ...Array.from(ib, (v) => v + n)]);
+  return g;
+}

@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { P } from "./palette";
 import { bake } from "./bake";
 import { grass } from "./grass";
+import { rice, weeds } from "./rice";
 import { heap, puffs, seeded, type Puff } from "./puff";
 import { flat, outline, toon, U } from "./toon";
 import { roundFace } from "./labels";
@@ -63,6 +64,9 @@ function ground() {
           float worn = 1.0 - step(0.55, length(wp * vec2(0.55, 1.6)) + 0.25 * n21(p * 6.0));
           float paddy = step(p.y, -2.6) + step(9.0, p.y);
           vec3 g = uGrass * (0.9 + 0.12 * n21(p * 0.45) + 0.04 * h21(floor(p * 3.0)));
+          // the verge is weeds, not lawn: darker clumps and lighter clover patches
+          g *= 0.88 + 0.2 * n21(p * 2.3) * (1.0 - smoothstep(0.3, 0.8, fwidth(p.x * 2.3)));
+          g = mix(g, g * vec3(1.12, 1.1, 0.92), step(0.72, n21(p * 0.9 + 3.1)) * 0.6);
           g = mix(g, vec3(0.56, 0.5, 0.36), worn * 0.7);
           if (paddy < 0.5) return g;
           vec2 cell = vec2(17.0, 11.0);
@@ -74,15 +78,19 @@ function ground() {
           // each field planted a little differently: the patchwork
           vec3 rice = mix(uRice, uRiceDeep, h * 0.8);
           // young plots are paler and yellower; one in ten is a fallow, weedy olive
-          if (h > 0.84) rice = mix(rice, vec3(0.80, 0.86, 0.50), 0.55);
-          else if (h > 0.76) rice = vec3(0.56, 0.62, 0.36);
+          if (h > 0.9) rice = mix(rice, vec3(0.55, 0.78, 0.30), 0.45);
+          else if (h > 0.86) rice = mix(rice, vec3(0.42, 0.58, 0.26), 0.6);
           // rows run one way or the other per plot, faded out where they would shimmer
           float along = h21(id + 7.0) > 0.6 ? p.y : p.x;
           float aa = fwidth(along / 0.34);
           float row = step(0.55, fract(along / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.25, 0.7, aa));
-          rice = mix(rice, uRiceDeep * 0.92, row * (h > 0.76 && h <= 0.84 ? 0.1 : 0.3 + 0.25 * h21(id + 3.0)));
+          rice = mix(rice, uRiceDeep * 0.92, row * (h > 0.86 && h <= 0.9 ? 0.1 : 0.3 + 0.25 * h21(id + 3.0)));
+          // wind running over the rice: long soft bands, the leaves turning their pale undersides up
+          float wave = n21(vec2(p.x * 0.05 + uTime * 0.35, p.y * 0.12 + uTime * 0.08));
+          rice = mix(rice, rice * vec3(1.18, 1.12, 0.9), smoothstep(0.55, 0.8, wave) * 0.55);
+          rice = mix(rice, uRiceDeep * 0.85, smoothstep(0.45, 0.2, wave) * 0.35);
           // a few plots still flooded, rice just poking through: they hold the sky
-          if (h < 0.16) {
+          if (h < 0.05) {
             float glint = step(0.93, n21(vec2(p.x * 0.6 + uTime * 0.3, p.y * 3.0)));
             rice = mix(uWater * (1.0 + 0.12 * glint), rice, 0.18 + 0.35 * row);
           }
@@ -352,14 +360,14 @@ function trees() {
   const bareTrunk = toon("#5A4A3E");
   for (let x = -230; x < 80; x += 1.3 + rnd() * 1.8) {
     const grove = Math.sin(x / 23) + 0.6 * Math.sin(x / 9.0 + 1.3);
-    if (grove < -0.2 && rnd() < 0.85) continue;
+    if (grove < 0.35 || rnd() < 0.25) continue;
     const z = -148 - rnd() * 22 - 6 * Math.max(0, grove);
     const h = 13 + rnd() * 7 + 7 * Math.max(0, grove);
-    const w = h * (0.085 + rnd() * 0.03);
+    const w = h * (0.15 + rnd() * 0.05);
     const prof: THREE.Vector2[] = [new THREE.Vector2(0, h * 0.26)];
     for (let i = 0; i <= 9; i++) {
       const t = i / 9;
-      const r = w * (1 - Math.pow(t, 1.8) * 0.72) * (0.82 + rnd() * 0.36);
+      const r = w * (1 - Math.pow(t, 1.1) * 0.9) * (0.82 + rnd() * 0.36);
       prof.push(new THREE.Vector2(r, h * (0.28 + t * 0.7)));
     }
     prof.push(new THREE.Vector2(0, h));
@@ -399,21 +407,67 @@ function clouds() {
   const list: Puff[] = [];
   const lit: [string, string, string] = [P.cloudLit, P.cloudMid, P.cloudShade];
   const base: [string, string, string] = [P.cloudMid, P.cloudShade, P.cloudBase];
-  // the cumulonimbus: a flat dark base, a tower, a lit crown
+  // the cumulonimbus, as in the reference photos: a flat grey-blue base, a
+  // tower built of many small round bulbs (the cauliflower), brilliant white
+  // where the sun hits and cool blue-grey in the folds
   const tower = (x: number, z: number, s: number) => {
-    list.push(...heap(rnd, { x, y: 130 * s, z, rx: 150 * s, ry: 22 * s, rz: 60 * s, count: 60, size: [18 * s, 30 * s], tones: base, flat: -0.2 }));
-    list.push(...heap(rnd, { x: x - 10 * s, y: 190 * s, z, rx: 100 * s, ry: 60 * s, rz: 60 * s, count: 80, size: [20 * s, 34 * s], tones: lit, base }));
-    list.push(...heap(rnd, { x: x - 30 * s, y: 275 * s, z, rx: 70 * s, ry: 50 * s, rz: 50 * s, count: 60, size: [18 * s, 30 * s], tones: lit }));
-    list.push(...heap(rnd, { x: x - 50 * s, y: 335 * s, z, rx: 46 * s, ry: 30 * s, rz: 40 * s, count: 34, size: [14 * s, 22 * s], tones: lit }));
+    const lift = -95 * s;
+    list.push(...heap(rnd, { x, y: 120 * s + lift, z, rx: 170 * s, ry: 20 * s, rz: 70 * s, count: 110, size: [12 * s, 22 * s], tones: base, flat: -0.2 }));
+    const tiers: [number, number, number, number, number][] = [
+      [0, 170, 125, 48, 220],
+      [-8, 235, 100, 52, 200],
+      [-18, 300, 82, 46, 170],
+      [-30, 360, 62, 38, 130],
+      [-40, 410, 44, 28, 80],
+    ];
+    for (const [dx, y, r, ry, n] of tiers) {
+      list.push(...heap(rnd, { x: x + dx * s, y: y * s + lift, z, rx: r * s, ry: ry * s, rz: r * 0.7 * s, count: n, size: [7 * s, 17 * s], tones: lit, base }));
+    }
+    // side towers that boil off the main one
+    list.push(...heap(rnd, { x: x + 120 * s, y: 200 * s + lift, z: z + 30 * s, rx: 55 * s, ry: 60 * s, rz: 45 * s, count: 110, size: [7 * s, 15 * s], tones: lit, base }));
+    list.push(...heap(rnd, { x: x - 135 * s, y: 175 * s + lift, z: z - 20 * s, rx: 50 * s, ry: 45 * s, rz: 40 * s, count: 90, size: [7 * s, 14 * s], tones: lit, base }));
   };
-  tower(760, -900, 1.25);
-  tower(-300, -1050, 0.85);
-  tower(1300, -300, 0.7);
+  tower(1000, -1500, 2.0);
+  tower(-700, -1700, 1.5);
+  tower(1700, -500, 1.1);
+  // a long low bank of cumulus along the horizon, like the photos
+  for (let i = 0; i < 14; i++) {
+    const a = -0.9 + i * 0.22 + (rnd() - 0.5) * 0.1;
+    const d = 1500 + rnd() * 300;
+    const s = 0.7 + rnd() * 0.6;
+    list.push(...heap(rnd, { x: Math.sin(a) * d, y: 90 * s, z: -Math.cos(a) * d, rx: 90 * s, ry: 28 * s, rz: 40 * s, count: 50, size: [9 * s, 18 * s], tones: lit, base, flat: -0.3 }));
+  }
   // fair-weather cumulus elsewhere, so the sky is never one empty colour
   for (const [x, y, z, s] of [[420, 170, -420, 0.8], [-200, 240, 500, 1.2], [600, 200, 250, 1], [-650, 180, 300, 0.9], [100, 260, 700, 1.1]]) {
-    list.push(...heap(rnd, { x, y, z, rx: 70 * s, ry: 22 * s, rz: 40 * s, count: 40, size: [12 * s, 22 * s], tones: lit, base }));
+    list.push(...heap(rnd, { x, y, z, rx: 70 * s, ry: 22 * s, rz: 40 * s, count: 60, size: [8 * s, 16 * s], tones: lit, base }));
   }
-  return puffs(list, { fog: P.skyLow, near: 1400, far: 4200, lump: 0.55, edge: 0.16 });
+  return puffs(list, { fog: P.skyLow, near: 2200, far: 6000, lump: 0.45, edge: 0.1, mass: 0.75 });
+}
+
+/* a farmhouse: pale walls, a dark wood band, a gabled tin roof */
+function farmhouse(x: number, z: number, rot: number, roof: string, w: number) {
+  const g = new THREE.Group();
+  const d = w * 0.62, h = w * 0.36;
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon("#E9E4D6"));
+  walls.position.y = h / 2;
+  g.add(walls);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(w * 1.01, h * 0.28, d * 1.01), toon("#6B5546"));
+  band.position.y = h * 0.14;
+  g.add(band);
+  const tri = new THREE.Shape();
+  tri.moveTo(-d / 2 - 0.4, 0);
+  tri.lineTo(d / 2 + 0.4, 0);
+  tri.lineTo(0, h * 0.75);
+  tri.closePath();
+  const rg = new THREE.ExtrudeGeometry(tri, { depth: w + 0.8, bevelEnabled: false });
+  rg.translate(0, 0, -(w + 0.8) / 2);
+  rg.rotateY(Math.PI / 2);
+  const r = new THREE.Mesh(rg, toon(roof));
+  r.position.y = h;
+  g.add(r);
+  g.position.set(x, 0, z);
+  g.rotation.y = rot;
+  return g;
 }
 
 /* ---------- props by the machine ---------- */
@@ -750,8 +804,31 @@ export function world() {
   // the machine's power: a cable along the ground and up the pole
   const cablePts = [[0.45, 0.07, -0.3], [0.7, 0.02, -0.5], [3.0, 0.02, -1.4], [5.45, 0.02, -1.85], [5.5, 1.3, -1.75]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
   fixed.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 40, 0.012, 5), toon("#5B6180")));
+  // farmhouses at the tree line, tin roofs in the colours you see from a train
+  for (const [x, z, rot, roof, w] of [
+    [-120, -95, 0.1, "#3F6FA0", 9],
+    [-96, -102, -0.2, "#9E4638", 7],
+    [60, -110, 0.3, "#5A6E7E", 10],
+    [84, -96, 0.05, "#3F6FA0", 6],
+    [-40, -140, -0.1, "#9E4638", 8],
+    [140, -150, 0.2, "#3F6FA0", 9],
+  ] as [number, number, number, string, number][]) {
+    fixed.add(farmhouse(x, z, rot, roof, w));
+  }
   fixed.add(props);
   g.add(fixed);
+  // rice plants near the machine; the painted rows carry on beyond them
+  g.add(rice({ x0: -24, x1: 26, z0: -22, z1: -2.9 }));
+  g.add(rice({ x0: -14, x1: 20, z0: 9.4, z1: 16 }));
+  g.add(
+    weeds([
+      { x0: -16, x1: 14, z0: 1.3, z1: 2.1 },
+      { x0: -16, x1: -1.7, z0: -1.0, z1: 1.3 },
+      { x0: 1.7, x1: 14, z0: -1.0, z1: 1.3 },
+      { x0: -16, x1: 14, z0: -1.85, z1: -1.0 },
+      { x0: -14, x1: 14, z0: 5.9, z1: 9.2 },
+    ]),
+  );
   bake(fixed);
   return g;
 }
