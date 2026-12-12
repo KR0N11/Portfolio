@@ -84,7 +84,8 @@ These come from versions I rejected.
 - Pixel grid: `--px` is 4px, 2px on phones (`max-width: 640px` or short
   landscape). Textures sample with `NEAREST` and snap to the art grid.
 - Fonts: Jersey 15 for titles and menus, lowercase only (its capital S reads
-  as B). IBM Plex Sans for paragraphs.
+  as B). The Projects page sets its paragraphs in Jersey too (Plex looked like
+  "basic text" there). IBM Plex Sans for paragraphs elsewhere.
 - Before showing me any visual change, even a favicon, run two independent
   reviews: one for design quality, one for "does this look generic or
   AI-made?" Give the reviewers my past reactions word for word. Fix and repeat
