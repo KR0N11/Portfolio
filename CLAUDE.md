@@ -89,7 +89,7 @@ These come from versions I rejected.
 - Before showing me any visual change, even a favicon, run two independent
   reviews: one for design quality, one for "does this look generic or
   AI-made?" Give the reviewers my past reactions word for word. Fix and repeat
-  until both pass.
+  until both score at least 8.5/10 (aim for 9).
 
 ## Content rules
 - No resume link anywhere on the site.
