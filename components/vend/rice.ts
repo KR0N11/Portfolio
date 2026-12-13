@@ -18,9 +18,11 @@ function weedTexture() {
   const r = seeded(13);
   const greens = ["#3C8A34", "#4FA03A", "#67B446", "#82C452"];
   for (let i = 0; i < 60; i++) {
-    const x = 4 + r() * 120;
-    const h = 22 + r() * 40;
-    const lean = (r() - 0.5) * 20;
+    // a tuft, not a strip: roots bunched near the middle, tallest there
+    const u = (r() + r() + r()) / 3 - 0.5;
+    const x = 64 + u * 90;
+    const h = (18 + r() * 36) * (1 - Math.abs(u) * 1.4);
+    const lean = u * 50 + (r() - 0.5) * 14;
     c.fillStyle = greens[Math.floor(r() * 4)];
     c.beginPath();
     c.moveTo(x - 2, 64);
@@ -34,9 +36,7 @@ function weedTexture() {
     c.arc(8 + r() * 112, 26 + r() * 22, 2.2 + r(), 0, Math.PI * 2);
     c.fill();
   }
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return bled(cv, [78, 154, 52]);
 }
 
 function clumpTexture() {
@@ -45,10 +45,17 @@ function clumpTexture() {
   cv.height = 128;
   const c = cv.getContext("2d")!;
   const r = seeded(31);
+  // the body of the clump: one flat dark mass with a ragged top, like a painter's first pass
+  c.fillStyle = "#3F8A2C";
+  c.beginPath();
+  c.moveTo(0, 128);
+  for (let x = 0; x <= 128; x += 8) c.lineTo(x, 70 + Math.abs(x - 64) * 0.35 + r() * 14);
+  c.lineTo(128, 128);
+  c.fill();
   // dark blades at the back, sunlit ones in front: the rice's own shading
   const greens = ["#3F8A2C", "#3F8A2C", "#6CC04A", "#6CC04A", "#B8E870"];
-  for (let i = 0; i < 52; i++) {
-    const g = Math.min(4, Math.floor((i / 52) * 5 + r() * 0.8));
+  for (let i = 0; i < 30; i++) {
+    const g = Math.min(4, Math.floor((i / 30) * 5 + r() * 0.8));
     // blades fan out from the hill a little, and they all reach about the same height
     const x = 30 + r() * 68;
     const lean = (x - 64) * 1.5 + (r() - 0.5) * 22;
@@ -69,8 +76,36 @@ function clumpTexture() {
     const y = 128 - 96 - r() * 24;
     c.fillRect(x, y, 2.2, 8 + r() * 10);
   }
-  const t = new THREE.CanvasTexture(cv);
+  return bled(cv, [78, 154, 52]);
+}
+
+/**
+  A canvas keeps no colour under see-through pixels, so they are black. When the
+  GPU shrinks the texture for distant rice it averages that black in and the
+  field turns olive. Copy the pixels out and give every see-through pixel the
+  leaf colour, so the averages stay green.
+*/
+function bled(cv: HTMLCanvasElement, rgb: [number, number, number]) {
+  const { width: w, height: h } = cv;
+  const src = cv.getContext("2d")!.getImageData(0, 0, w, h).data;
+  const out = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const o = ((h - 1 - y) * w + x) * 4; // rows bottom-up, as WebGL reads them
+      const a = src[i + 3];
+      out[o] = a ? src[i] : rgb[0];
+      out[o + 1] = a ? src[i + 1] : rgb[1];
+      out[o + 2] = a ? src[i + 2] : rgb[2];
+      out[o + 3] = a;
+    }
+  }
+  const t = new THREE.DataTexture(out, w, h);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
   return t;
 }
 

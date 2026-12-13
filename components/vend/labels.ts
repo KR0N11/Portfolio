@@ -374,16 +374,25 @@ export function drawLabel(it: Item, canvas = document.createElement("canvas")) {
   if (it.kana) text(c, it.kana, cx, 470, fit(c, it.kana, 280, 34), it.ink, "center", 800);
 
   // the back: maker, a barcode and the small print, as real cans have
-  for (const side of [LW * 0.12, LW * 0.88]) {
-    text(c, "pingdrop", side, 110, 40, it.ink);
-    c.fillStyle = it.ink;
-    for (let i = 0; i < 30; i++) {
-      const w = (i * 7) % 3 === 0 ? 6 : 3;
-      c.fillRect(side - 70 + i * 4.7, 380, w, 70);
-    }
-    c.globalAlpha = 0.6;
-    for (let i = 0; i < 5; i++) c.fillRect(side - 80, 180 + i * 26, 160 - (i % 3) * 30, 8);
-    c.globalAlpha = 1;
+  // left of the seam: the maker and the small print; right of it: the barcode
+  const L = LW * 0.12;
+  text(c, "pingdrop", L, 110, 40, it.ink);
+  const small = [
+    `品名　${it.drink.toLowerCase()}`,
+    `原材料　${it.tag}`,
+    "内容量　350ml",
+    "製造者　Ping Chun Lui",
+    "Montréal, QC",
+  ];
+  small.forEach((s, i) => text(c, s, L, 186 + i * 30, 19, it.ink, "center", 700));
+  const R = LW * 0.88;
+  c.fillStyle = it.ink;
+  for (let i = 0; i < 30; i++) {
+    const w = (i * 7) % 3 === 0 ? 6 : 3;
+    c.fillRect(R - 70 + i * 4.7, 300, w, 90);
   }
+  text(c, "4 902006 " + String(1000 + it.name.length * 137).slice(0, 4), R, 420, 20, it.ink, "center", 700);
+  text(c, "よく振らないでください", R, 180, 18, it.ink, "center", 700);
+  text(c, "冷やしておいしい", R, 210, 18, it.ink, "center", 700);
   return canvas;
 }

@@ -212,8 +212,9 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     mat.uniforms.uTint.value.set(light.tint);
     if (toSky) mat.uniforms.uTint.value.set(light.cloudTint).multiplyScalar(light.cloud);
     // the shadow side of a cloud goes cooler as the sun warms the lit side
-    if (toSky && light.name === "golden") mat.uniforms.uShadeTint.value.set("#C2B2D6");
-    if (toSky && light.name === "dusk") mat.uniforms.uShadeTint.value.set("#B8A8CC");
+    // chosen so the shadow lands on #D8B9A6 at golden and #B48A86 at dusk once tinted
+    if (toSky && light.name === "golden") mat.uniforms.uShadeTint.value.setRGB(1.1, 1.01, 1.0);
+    if (toSky && light.name === "dusk") mat.uniforms.uShadeTint.value.setRGB(1.12, 1.11, 1.27);
   });
   // the mountains are flat colour: take the hour's tint, and sink into the night
   scene.traverse((o) => {

@@ -10,7 +10,7 @@ import { bake } from "./bake";
 import { grass } from "./grass";
 import { rice, weeds } from "./rice";
 import { heap, puffs, seeded, type Puff } from "./puff";
-import { flat, outline, toon, U } from "./toon";
+import { flat, toon, U } from "./toon";
 import { roundFace } from "./labels";
 
 const rnd = seeded(2006);
@@ -74,8 +74,8 @@ function ground() {
           // the verge is weeds, not lawn: darker clumps and lighter clover patches
           g *= 0.88 + 0.2 * n21(p * 2.3) * (1.0 - smoothstep(0.3, 0.8, fwidth(p.x * 2.3)));
           g = mix(g, g * vec3(1.12, 1.1, 0.92), step(0.72, n21(p * 0.9 + 3.1)) * 0.6);
-          // brush strokes along the verge
-          g *= 0.95 + 0.08 * smoothstep(0.5, 0.58, n21(vec2(p.x * 0.35, p.y * 2.6)));
+          // mowing stripes: the mower ran along the road, light and dark passes
+          g *= 0.93 + 0.12 * step(0.5, fract(p.y * 0.85 + n21(p * 0.25) * 0.35));
           g = mix(g, g * vec3(0.86, 0.84, 0.72), worn * 0.5);
           if (paddy < 0.5) return g;
           float rowId = floor((p.y + 0.4) / 11.0);
@@ -86,7 +86,7 @@ function ground() {
           if (min(lev.x, lev.y) < 0.3) return uLevee * (0.9 + 0.15 * n21(p * 1.7));
           float h = h21(id);
           // each field planted a little differently: the patchwork
-          vec3 rice = mix(uRice, uRiceDeep, 0.15 + h * 0.45);
+          vec3 rice = mix(uRice, uRiceDeep, h * 0.8) * (0.94 + 0.12 * h21(id + 11.0));
           // young plots are paler and yellower; one in ten is a fallow, weedy olive
           if (h > 0.92) rice = mix(rice, vec3(0.6, 0.85, 0.3), 0.3);
           // rows run one way or the other per plot, faded out where they would shimmer
@@ -283,7 +283,7 @@ function hills() {
     ["#4F8C38", "#336A32", "#1E4228"],
     ["#93BE4E", "#5E9438", "#33602A"],
   ];
-  const SUGI: [string, string, string] = ["#2C5A3A", "#1E4430", "#122A20"];
+  const SUGI: [string, string, string] = ["#18352A", "#10281F", "#0A1C16"];
   for (let th = 0; th < Math.PI * 2; th += 0.011) {
     const h = hillHeight(th);
     const rows = Math.max(1, Math.round(h / 9));
@@ -440,8 +440,8 @@ function trees() {
 
   // sugi cedars on the hill behind: dark, pointed, in a ragged row
   const cedar = new THREE.Group();
-  const cedarMat = toon("#2E5A47");
-  const cedarShade = toon("#264F3E");
+  const cedarMat = toon("#1A3A2C");
+  const cedarShade = toon("#132E23");
   // sugi: tall, narrow, nearly flat-topped dark columns on bare trunks,
   // packed into groves on the rising ground. One lathe per tree with a
   // ragged profile, so no tree is a stack of cones.
@@ -651,7 +651,6 @@ function bin(label: string, hole: "round" | "slot") {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.66, 0.34, 3, 0.05), toon("#3F78B8"));
   body.position.y = 0.33;
-  outline(body, "#2c5a8c", 0.005);
   g.add(body);
   const lid = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.045, 0.36, 2, 0.02), toon("#E9EEF0"));
   lid.position.y = 0.68;
@@ -685,7 +684,6 @@ function keiTruck() {
   const tyre = toon("#5B6180");
   const cab = new THREE.Mesh(new RoundedBoxGeometry(1.0, 1.15, 1.4, 3, 0.08), white);
   cab.position.set(1.15, 0.95, 0);
-  outline(cab, "#B7C0C8", 0.008);
   g.add(cab);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.5), toon("#9DBFC4"));
   glass.position.set(1.66, 1.2, 0);
@@ -764,7 +762,6 @@ function bike() {
   g.add(seat);
   const basket = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.2, 0.3, 2, 0.02), toon(P.chromeMid));
   basket.position.set(0.6, 0.9, 0);
-  outline(basket, P.chromeDark, 0.004);
   g.add(basket);
   const fender = new THREE.Mesh(new THREE.TorusGeometry(R + 0.03, 0.012, 6, 20, Math.PI * 0.8), steel);
   fender.position.set(-0.55, R, 0);
@@ -904,7 +901,7 @@ function pad() {
     const x = side < 2 ? t * 512 : side === 2 ? 0 : 512;
     const y = side < 2 ? (side === 0 ? 0 : 320) : t * 320;
     const gr = c.createRadialGradient(x, y, 0, x, y, 30 + (i % 5) * 9);
-    gr.addColorStop(0, "rgba(140,138,124,0.32)");
+    gr.addColorStop(0, "rgba(110,108,96,0.5)");
     gr.addColorStop(1, "rgba(140,138,124,0)");
     c.fillStyle = gr;
     c.fillRect(x - 80, y - 80, 160, 160);

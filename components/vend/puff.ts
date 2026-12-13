@@ -110,11 +110,16 @@ void main() {
     // Height counts for less than width: a tower, not a sphere.
     vec3 surf = vCenter + vec3(p * vR, z * vR);
     vec3 off = surf - vHeapC;
+    float upness = dot(normalize(off), vUp);
     off -= vUp * dot(off, vUp) * 0.55;
-    vec3 un = normalize(normalize(off) + n * 0.12);
-    float du = dot(un, uSun);
-    // two shapes only: the lit body and one flat shadow, as a painter blocks it in
-    col = mix(uCShade * uShadeTint, uCLit, smoothstep(0.1, 0.16, du));
+    // which way this point faces: mostly the tower's, partly its own bulb's,
+    // so the shadow edge scallops round each bulb instead of cutting straight
+    vec3 un = normalize(normalize(off) + n * 0.45);
+    // lit from the sun side and from above: the shadow gathers on the far
+    // side and along the underside, the way a cumulonimbus is painted
+    float lit = dot(un, uSun) * 0.9 + upness * 0.5 - 0.02;
+    vec3 shadow = mix(uCShade * uShadeTint, uFog, 0.18);
+    col = mix(shadow, uCLit, smoothstep(-0.02, 0.04, lit));
   }
 
   vec3 pos = vCenter + vec3(p * vR, z * vR);

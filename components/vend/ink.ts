@@ -42,9 +42,10 @@ void main() {
   vec3 col = src.rgb;
   // the hand: the sampling point drifts a little along a slow noise
   vec2 px = vUv / uTexel;
-  vec2 wob = (vec2(noise(px * 0.045), noise(px * 0.045 + 17.3)) - 0.5) * uR * 1.4;
-  // and the pressure: lines thicken and thin along their length
-  float r = uR * (0.75 + 0.6 * noise(px * 0.02 + 5.1));
+  vec2 wob = (vec2(noise(px * 0.02), noise(px * 0.02 + 17.3)) - 0.5) * uR * 0.5;
+  // and the pressure: a steady pen, a little heavier where the paint is dark
+  float lum = dot(texture2D(tColor, vUv).rgb, vec3(0.3, 0.55, 0.15));
+  float r = uR * (0.9 + 0.2 * noise(px * 0.01 + 5.1)) * mix(1.25, 0.8, smoothstep(0.2, 0.8, lum));
   vec2 uv = vUv + wob * uTexel;
   float d = lin(uv);
   float dl = lin(uv - vec2(r, 0.0) * uTexel);

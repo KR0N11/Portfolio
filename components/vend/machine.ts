@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { ITEMS, type Container, type Item } from "./items";
 import { drawLabel, roundFace } from "./labels";
 import { P } from "./palette";
-import { CAN_RAMP, flat, outline, toon } from "./toon";
+import { CAN_RAMP, flat, toon } from "./toon";
 
 /* window and rows, in metres */
 export const WIN = { x0: -0.46, x1: 0.3, y0: 1.0, y1: 1.56 };
@@ -362,7 +362,6 @@ export function machine(): Machine {
 
   const shell = new THREE.Mesh(new RoundedBoxGeometry(1.0, 1.77, 0.64, 4, 0.04), toon(P.body));
   shell.position.set(0, 0.06 + 0.885, -0.03);
-  outline(shell, P.bodyShade, 0.008);
   g.add(shell);
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.06, 0.58), toon(P.plinth));
   plinth.position.set(0, 0.03, -0.04);
@@ -386,7 +385,6 @@ export function machine(): Machine {
   // lit from inside after dark (see engine): how strongly
   head.userData.lit = 0.9;
   const header = box(1.0, 0.27, frontDepth + 0.02, 0, 1.56 + 0.135, fz + 0.01, [toon(P.header), toon(P.header), toon(P.header), toon(P.header), head, toon(P.header)] as unknown as THREE.Material);
-  outline(header, P.bodyShade, 0.006);
 
   // coin column and the thin left edge
   const colm = new THREE.MeshToonMaterial({ map: columnTexture(), gradientMap: toon(P.body).gradientMap });

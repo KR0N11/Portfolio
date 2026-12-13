@@ -36,23 +36,6 @@ export function toon(color: string, extra: THREE.MeshToonMaterialParameters = {}
 export const flat = (color: string, extra: THREE.MeshBasicMaterialParameters = {}) =>
   new THREE.MeshBasicMaterial({ color, ...extra });
 
-/**
-  An ink line round a shape: the same mesh drawn again, pushed out along its
-  normals and showing only its back faces. Tinted, not black.
-*/
-export function outline(mesh: THREE.Mesh, color: string, width = 0.006) {
-  const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace(
-      "#include <begin_vertex>",
-      `vec3 transformed = position + normalize(normal) * ${width.toFixed(4)};`,
-    );
-  };
-  const hull = new THREE.Mesh(mesh.geometry, m);
-  hull.raycast = () => {};
-  mesh.add(hull);
-  return hull;
-}
 
 /** cast and receive shadows down a whole group */
 export function shadows(o: THREE.Object3D, cast = true, receive = true) {
