@@ -351,13 +351,13 @@ function weather(c: CanvasRenderingContext2D, w: number, h: number, seedStart: n
   // wide where it starts and thinning as it runs down
   const starts = [w * (0.1 + rnd() * 0.1), w * (0.14 + rnd() * 0.12), w * (0.7 + rnd() * 0.15), w * (0.78 + rnd() * 0.1)];
   for (const x of starts) {
-    const len = 90 + rnd() * 420;
+    const len = 40 + rnd() * 130;
     // thin and dark, wandering a little, broken where the water dripped off
     const wid = x === starts[2] ? 9 : 3 + rnd() * 3;
     let y = 0, cx = x;
     while (y < len) {
       const seg = 14 + rnd() * 40;
-      const a = 0.42 * (1 - y / len);
+      const a = 0.26 * (1 - y / len);
       c.fillStyle = `rgba(92,82,70,${a.toFixed(3)})`;
       c.fillRect(cx - wid / 2, y, wid * (0.7 + rnd() * 0.5), seg);
       y += seg + (rnd() < 0.3 ? 6 + rnd() * 18 : 0);

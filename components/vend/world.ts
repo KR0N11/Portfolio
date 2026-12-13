@@ -52,7 +52,8 @@ function ground() {
           vec2 q = p * 0.018 + vec2(uTime * 0.012, uTime * 0.004);
           float n = n21(q) * 0.55 + n21(q * 2.3 + 4.1) * 0.3 + n21(q * 6.1 + 9.7) * 0.15;
           // kept off the machine's pad, which has no way to darken with them
-          return step(0.64, n) * smoothstep(9.0, 16.0, length(p));
+          // clear of the slab itself, but free to cross the verge around it
+          return step(0.64, n) * smoothstep(3.0, 7.0, length(p));
         }
         vec3 groundColor(vec2 p) {
           // the irrigation ditch behind the pad: concrete lips, a strip of water
@@ -81,6 +82,8 @@ function ground() {
           g = mix(g, g * vec3(1.12, 1.1, 0.92), step(0.72, n21(p * 0.9 + 3.1)) * 0.6);
           // cut with a brush cutter: patches of short and long grass, not stripes
           g *= 0.94 + 0.1 * step(0.55, n21(p * 0.45 + n21(p * 0.13) * 2.0));
+          // and big patches the cutter missed: longer, darker grass in flat shapes
+          g = mix(g, g * vec3(0.8, 0.86, 0.84), step(0.56, n21(p * 0.24 + 7.0)) * 0.8);
           g = mix(g, g * vec3(0.86, 0.84, 0.72), worn * 0.5);
           if (paddy < 0.5) return g;
           float rowId = floor((p.y + 0.4) / 11.0);
@@ -709,6 +712,17 @@ function keiTruck() {
   glass.position.set(1.66, 1.2, 0);
   glass.rotation.y = Math.PI / 2;
   g.add(glass);
+  // the face: two round lamps, a black bumper, and the yellow plate every kei truck wears
+  const face = (geo: THREE.BufferGeometry, mat: THREE.Material, y: number, z: number) => {
+    const o = new THREE.Mesh(geo, mat);
+    o.position.set(1.66, y, z);
+    o.rotation.y = Math.PI / 2;
+    g.add(o);
+  };
+  for (const z of [-0.46, 0.46]) face(new THREE.CircleGeometry(0.1, 16), toon("#F4EFC8"), 0.72, z);
+  face(new THREE.PlaneGeometry(1.36, 0.14), toon("#3A3F4E"), 0.44, 0);
+  face(new THREE.PlaneGeometry(0.34, 0.17), toon("#F2D04B"), 0.62, 0);
+  face(new THREE.PlaneGeometry(0.5, 0.05), toon("#9AA3AD"), 0.78, 0);
   const bed = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 1.4), grey);
   bed.position.set(-0.3, 0.62, 0);
   g.add(bed);
