@@ -115,7 +115,7 @@ const L: Record<TimeName, Light> = {
     tint: "#BCC8C6",
     stars: 0.25,
     lamp: 1,
-    pool: 0.35,
+    pool: 0,
     ridge: 0.8,
     cloud: 0.85,
     cloudTint: "#F6B892",

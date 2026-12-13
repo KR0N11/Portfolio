@@ -46,7 +46,7 @@ function clumpTexture() {
   const c = cv.getContext("2d")!;
   const r = seeded(31);
   // dark blades at the back, sunlit ones in front: the rice's own shading
-  const greens = ["#2F7F2A", "#3E9A2E", "#55B235", "#74C843", "#94DA58"];
+  const greens = ["#3F8A2C", "#3F8A2C", "#6CC04A", "#6CC04A", "#B8E870"];
   for (let i = 0; i < 52; i++) {
     const g = Math.min(4, Math.floor((i / 52) * 5 + r() * 0.8));
     // blades fan out from the hill a little, and they all reach about the same height
@@ -54,11 +54,7 @@ function clumpTexture() {
     const lean = (x - 64) * 1.5 + (r() - 0.5) * 16;
     const h = 108 + r() * 18;
     // each blade darkens to blue-green at its root
-    const grad = c.createLinearGradient(0, 128 - h, 0, 128);
-    grad.addColorStop(0, greens[g]);
-    grad.addColorStop(0.55, greens[Math.max(0, g - 1)]);
-    grad.addColorStop(1, "#24602C");
-    c.fillStyle = grad;
+    c.fillStyle = greens[g];
     c.beginPath();
     c.moveTo(x - 2.4, 128);
     c.quadraticCurveTo(x + lean * 0.4, 128 - h * 0.6, x + lean, 128 - h);
@@ -121,6 +117,8 @@ function cards(spots: [number, number, number][], map: THREE.Texture, w: number,
   const mat = new THREE.MeshToonMaterial({ map, gradientMap: RAMP, alphaTest: 0.5, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     noInk(sh);
+    // every card lit like the ground under it: flat paint, no per-blade shading
+    sh.vertexShader = sh.vertexShader.replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3(0.0, 1.0, 0.0);");
     sh.uniforms.uTime = U.uTime;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uTime;")

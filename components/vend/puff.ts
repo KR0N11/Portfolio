@@ -26,6 +26,7 @@ varying float vSeed;
 varying vec3 vCenter;
 varying float vR;
 varying vec3 vHeapN;
+varying float vWy;
 void main() {
   vec4 wc = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   float s = length((modelMatrix * instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
@@ -40,6 +41,7 @@ void main() {
   vec3 out3 = wc.xyz - aHeap;
   vHeapN = length(out3) > 0.001 ? normalize((viewMatrix * vec4(out3, 0.0)).xyz) : vec3(0.0, 0.0, 1.0);
   vCenter = vc.xyz;
+  vWy = wc.y;
   vR = s;
   vUv = position.xy * 1.2;
   vLit = aLit; vMid = aMid; vShade = aShade; vSeed = aSeed.x;
@@ -55,6 +57,9 @@ uniform vec2 uFogRange;
 uniform float uLump;
 uniform float uMass;
 uniform float uEdge;
+uniform float uSoft;
+uniform vec2 uBase;
+varying float vWy;
 varying vec2 vUv;
 varying vec3 vLit;
 varying vec3 vMid;
@@ -87,17 +92,25 @@ void main() {
   vec3 sn = normalize(vHeapN * uMass + n);
   float d = dot(sn, uSun);
   vec3 col = d > 0.28 ? vLit : (d > -0.12 ? vMid : vShade);
+  // painted clouds: the sunlit edge stays crisp, the shadow side is one
+  // brushed gradient instead of bands, and the base melts into the haze
+  if (uSoft > 0.0) {
+    vec3 shadeRun = mix(vShade, vMid, smoothstep(-0.7, 0.2, d));
+    col = mix(shadeRun, vLit, step(0.24, d));
+  }
 
   vec3 pos = vCenter + vec3(p * vR, z * vR);
   vec4 clip = projectionMatrix * vec4(pos, 1.0);
   gl_FragDepth = clip.z / clip.w * 0.5 + 0.5;
   float f = smoothstep(uFogRange.x, uFogRange.y, -pos.z);
-  gl_FragColor = vec4(mix(col * uTint, uFog, f), 1.0);
+  if (uSoft > 0.0) f = max(f, (1.0 - smoothstep(uBase.x, uBase.y, vWy)) * 0.55);
+  // puffs are paint: alpha 0.25 tells the ink pass to leave them unlined
+  gl_FragColor = vec4(mix(col * uTint, uFog, f), 0.25);
   #include <colorspace_fragment>
 }`;
 
 /** one draw call for many puffs */
-export function puffs(list: Puff[], opts: { fog: string; near: number; far: number; wind?: number; lump?: number; mass?: number; edge?: number; part?: number }) {
+export function puffs(list: Puff[], opts: { fog: string; near: number; far: number; wind?: number; lump?: number; mass?: number; edge?: number; part?: number; soft?: boolean; base?: [number, number] }) {
   const geo = new THREE.PlaneGeometry(2, 2);
   const n = list.length;
   const lit = new Float32Array(n * 3);
@@ -133,6 +146,8 @@ export function puffs(list: Puff[], opts: { fog: string; near: number; far: numb
       uLump: { value: opts.lump ?? 0.5 },
       uMass: { value: opts.mass ?? 1.6 },
       uEdge: { value: opts.edge ?? 0.34 },
+      uSoft: { value: opts.soft ? 1 : 0 },
+      uBase: { value: new THREE.Vector2(...(opts.base ?? [0, 1])) },
     },
   });
   const mesh = new THREE.InstancedMesh(geo, mat, n);

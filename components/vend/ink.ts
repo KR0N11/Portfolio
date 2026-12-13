@@ -62,8 +62,12 @@ void main() {
   line *= step(0.5, texture2D(tColor, uv).a) * step(0.5, src.a);
   // only the near world is inked; the background is pure paint
   line *= 1.0 - smoothstep(28.0, 95.0, d);
-  vec3 ink = mix(col * vec3(0.26, 0.28, 0.38), uInk, 0.45);
-  gl_FragColor = vec4(mix(col, ink, line * uStrength), 1.0);
+  vec3 ink = mix(col * vec3(0.3, 0.32, 0.4), uInk, 0.2);
+  vec3 outc = mix(col, ink, line * uStrength);
+  // paper: a faint fibrous tooth fixed to the screen, a few pixels across, never per-pixel
+  float tooth = noise(px * 0.22) * 0.6 + noise(px * vec2(0.05, 0.6)) * 0.4;
+  outc *= 0.975 + 0.04 * tooth;
+  gl_FragColor = vec4(outc, 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -103,8 +107,8 @@ export function inkPass(renderer: THREE.WebGLRenderer, camera: THREE.Perspective
       renderer.getDrawingBufferSize(size);
       rt.setSize(size.x, size.y);
       mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
-      // about 1.5 css pixels of reach, whatever the screen density
-      mat.uniforms.uR.value = 1.5 * renderer.getPixelRatio();
+      // about 2 css pixels of reach, whatever the screen density
+      mat.uniforms.uR.value = 2.0 * renderer.getPixelRatio();
     },
     render(scene: THREE.Scene) {
       mat.uniforms.uNear.value = camera.near;

@@ -94,10 +94,6 @@ function ground() {
           float aa = fwidth(along / 0.34);
           float row = step(0.55, fract(along / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.25, 0.7, aa));
           rice = mix(rice, uRiceDeep * 0.92, row * (0.22 + 0.15 * h21(id + 3.0)));
-          // painted, not grown: broad horizontal brush bands across each field,
-          // two tones laid side by side the way a background painter fills a paddy
-          float stroke = n21(vec2(p.x * 0.09 + id.x * 3.1, p.y * 1.4));
-          rice *= 0.93 + 0.12 * smoothstep(0.48, 0.56, stroke);
           // wind running over the rice: long soft bands, the leaves turning their pale undersides up
           float wave = n21(vec2(p.x * 0.05 + uTime * 0.35, p.y * 0.12 + uTime * 0.08));
           rice = mix(rice, rice * vec3(1.18, 1.12, 0.9), smoothstep(0.55, 0.8, wave) * 0.55);
@@ -283,7 +279,7 @@ function hills() {
     ["#4F8C38", "#336A32", "#1E4228"],
     ["#93BE4E", "#5E9438", "#33602A"],
   ];
-  const SUGI: [string, string, string] = ["#3E6E46", "#2C5538", "#1C3A2A"];
+  const SUGI: [string, string, string] = ["#2C5A3A", "#1E4430", "#122A20"];
   for (let th = 0; th < Math.PI * 2; th += 0.011) {
     const h = hillHeight(th);
     const rows = Math.max(1, Math.round(h / 9));
@@ -296,7 +292,7 @@ function hills() {
       // sugi stands come in patches along the hill: narrow dark spires
       const stand = Math.sin(th * 7 + 2.1) + 0.5 * Math.sin(th * 23) > 0.9;
       if (stand) {
-        for (let j = 0; j < 4; j++) forest.push({ x, y: t * h + j * 3.2, z, r: 3.2 - j * 0.6, lit: SUGI[0], mid: SUGI[1], shade: SUGI[2], c: [x, t * h - 2, z] });
+        for (let j = 0; j < 4; j++) forest.push({ x, y: t * h + j * 4.2, z, r: 4.6 - j * 0.9, lit: SUGI[0], mid: SUGI[1], shade: SUGI[2], c: [x, t * h - 2, z] });
         continue;
       }
       const tone = tones[Math.floor(rnd() * 4)];
@@ -435,7 +431,7 @@ function trees() {
     }
   }
   const g = new THREE.Group();
-  g.add(puffs(near, { fog: P.haze, near: 40, far: 420, wind: 1, lump: 0.55, edge: 0.3, part: 1 }));
+  g.add(puffs(near, { fog: P.haze, near: 40, far: 420, wind: 1, lump: 0.35, edge: 0.3, part: 1, mass: 2.4 }));
   g.add(puffs(far, { fog: P.haze, near: 90, far: 700, wind: 0, lump: 0.5, edge: 0.3 }));
 
   // sugi cedars on the hill behind: dark, pointed, in a ragged row
@@ -545,7 +541,7 @@ function clouds() {
   lobe(-240, 530, -1300, 36);
   mass = [380, 605, -900];
   lobe(380, 620, -900, 30);
-  return puffs(list, { fog: P.skyLow, near: 2200, far: 9000, lump: 0.25, edge: 0.06, mass: 1.25 });
+  return puffs(list, { fog: P.skyLow, near: 2200, far: 9000, lump: 0.2, edge: 0.05, mass: 2.6, soft: true, base: [20, 170] });
 }
 
 /* a farmhouse: two storeys, pale walls, a dark wood band, a heavy grey

@@ -42,22 +42,17 @@
   pointer-events: none;
   color: var(--ink);
 }
-/* small print over the scene gets a thin paper outline, like captions on
-   Japanese TV: it reads over cloud, tree and road without a box */
+/* small print over the scene: plain, with one soft shadow so it holds over cloud and tree */
 .mast,
 .links,
 .menuBtn,
 .skip,
 .hint {
-  -webkit-text-stroke: 2.2px #fbfbf7;
-  paint-order: stroke fill;
-}
-.name {
-  -webkit-text-stroke-width: 3.5px;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.85);
 }
 [data-time="night"] :is(.mast, .links, .menuBtn, .skip, .hint),
 [data-time="dusk"] :is(.mast, .links, .menuBtn, .skip, .hint) {
-  -webkit-text-stroke-color: #1a2140;
+  text-shadow: 0 1px 3px rgba(10, 14, 32, 0.9);
 }
 .name {
   margin: 0;

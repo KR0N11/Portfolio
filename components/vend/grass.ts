@@ -69,6 +69,8 @@ export function grass(spots: { x0: number; x1: number; z0: number; z1: number; n
   const mat = toon("#ffffff", { map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     noInk(sh);
+    // every card lit like the ground under it: flat paint, no per-blade shading
+    sh.vertexShader = sh.vertexShader.replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3(0.0, 1.0, 0.0);");
     sh.uniforms.uTime = U.uTime;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uTime;")

@@ -91,7 +91,10 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   scene.add(sky(light.skyTop, light.skyLow, light.stars));
 
   // sky light from above and ground light from below: that is the shadow colour
-  scene.add(new THREE.HemisphereLight(light.hemiSky, light.hemiGround, light.hemi));
+  // one flat fill from the sky instead of a hemisphere: a hemisphere shades
+  // smoothly with the surface's tilt, which is the giveaway of a 3D render.
+  // Flat fill + the stepped sun = each face gets two or three flat tones.
+  scene.add(new THREE.AmbientLight(new THREE.Color(light.hemiSky).lerp(new THREE.Color(light.hemiGround), 0.3), light.hemi));
   const sun = new THREE.DirectionalLight(light.sunColor, light.sun);
   sun.position.copy(SUN).multiplyScalar(30);
   sun.castShadow = true;
@@ -156,28 +159,37 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       if (!mesh.isMesh) return;
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(darker) : darker(mesh.material);
     });
-    // the light it throws on the ground: flat, hard-edged shapes spreading
-    // out from the lit face, mostly on the slab. No halo.
-    const fan = (near: number, far: number, depth: number) => {
-      const sh = new THREE.Shape();
-      sh.moveTo(-near / 2, 0);
-      sh.lineTo(near / 2, 0);
-      sh.lineTo(far / 2, depth);
-      sh.lineTo(-far / 2, depth);
-      sh.closePath();
-      return new THREE.ShapeGeometry(sh);
-    };
-    const poolMat = (o: number) =>
-      new THREE.MeshBasicMaterial({ color: "#D6E4FF", side: THREE.DoubleSide, transparent: true, opacity: o * light.pool, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false });
-    // three hard steps: bright on the slab, dimmer on the verge, a last faint band on the road edge
-    for (const [near, far, depth, o, y] of [
-      [0.95, 1.7, 1.15, 0.3, 0.074],
-      [1.0, 2.5, 1.9, 0.16, 0.072],
-      [1.0, 3.4, 2.9, 0.08, 0.07],
-    ]) {
-      const pool = new THREE.Mesh(fan(near, far, depth), poolMat(o));
+    // the light it throws on the ground: a painted pool in front of the window,
+    // brightest at the machine's foot, fading out over two or three metres with a
+    // brushed, uneven edge. Laid on the ground, never a halo in the air.
+    if (light.name === "night") {
+      const poolMat = new THREE.ShaderMaterial({
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        uniforms: { uCol: { value: new THREE.Color("#FFF6EA") } },
+        vertexShader: `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform vec3 uCol;
+          varying vec2 vP;
+          float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float n(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
+          void main() {
+            // spreads wider as it leaves the window
+            vec2 q = vec2(vP.x / (0.55 + vP.y * 0.4), vP.y / 2.1);
+            float r = length(q) + (n(vP * 3.0) - 0.5) * 0.18;
+            float a = 1.0 - smoothstep(0.15, 1.0, r);
+            a = floor(a * 4.0 + 0.5) / 4.0;
+            gl_FragColor = vec4(uCol * a * 0.24, 1.0);
+          }`,
+      });
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.2).translate(0, 1.6, 0), poolMat);
       pool.rotation.x = Math.PI / 2;
-      pool.position.set(0, y, 0.36);
+      pool.position.set(0, 0.075, 0.34);
       m.group.add(pool);
     }
   }
