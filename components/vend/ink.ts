@@ -73,7 +73,7 @@ void main() {
   vec3 outc = mix(col, ink, line * uStrength);
   // the day's light: warm where the sun lands, cool blue in the shade, like REF_B
   float tone = dot(outc, vec3(0.2126, 0.7152, 0.0722));
-  vec3 grade = mix(vec3(0.9, 0.97, 1.12), vec3(1.05, 1.0, 0.92), smoothstep(0.04, 0.45, tone));
+  vec3 grade = mix(vec3(0.84, 0.94, 1.2), vec3(1.08, 1.01, 0.88), smoothstep(0.04, 0.45, tone));
   outc *= mix(vec3(1.0), grade, uGrade);
   // paper: a faint fibrous tooth fixed to the screen, a few pixels across, never per-pixel
   float tooth = noise(px * 0.22) * 0.6 + noise(px * vec2(0.05, 0.6)) * 0.4;

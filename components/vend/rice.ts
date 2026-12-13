@@ -45,39 +45,26 @@ function clumpTexture() {
   cv.height = 128;
   const c = cv.getContext("2d")!;
   const r = seeded(31);
-  // rice is painted as a mass, not as blades: a flat body in two tones with a
-  // soft ragged top, and only a few leaf tips breaking the edge
-  const top = (x: number) => 34 + Math.abs(x - 64) * 0.22 + Math.sin(x * 0.21) * 4 + r() * 3;
-  c.fillStyle = "#4E9A34";
-  c.beginPath();
-  c.moveTo(0, 128);
-  for (let x = 0; x <= 128; x += 4) c.lineTo(x, top(x));
-  c.lineTo(128, 128);
-  c.fill();
-  // the shade low in the mass, where the leaves cover each other
-  c.fillStyle = "#3F8A2C";
-  c.beginPath();
-  c.moveTo(0, 128);
-  for (let x = 0; x <= 128; x += 8) c.lineTo(x, 78 + r() * 10);
-  c.lineTo(128, 128);
-  c.fill();
-  // the lit top edge: one band of light green along it
-  c.strokeStyle = "#7CC84E";
-  c.lineWidth = 5;
-  c.beginPath();
-  for (let x = 4; x <= 124; x += 4) c[x === 4 ? "moveTo" : "lineTo"](x, top(x) + 3);
-  c.stroke();
-  // a few leaf tips standing above the mass
-  c.fillStyle = "#6CC04A";
-  for (let i = 0; i < 7; i++) {
-    const x = 16 + r() * 96;
-    const lean = (x - 64) * 0.35 + (r() - 0.5) * 10;
-    const y0 = top(x) + 6, h = 14 + r() * 16;
+  // rice, painted: a flat body low down, and above it a fan of narrow upright
+  // leaves that all reach about the same height, so the field top stays flat
+  // and spiky. Rounded tops read as soybean; rice is always pointed.
+  const leaf = (x: number, base: number, h: number, lean: number, w: number) => {
     c.beginPath();
-    c.moveTo(x - 2.2, y0);
-    c.quadraticCurveTo(x + lean * 0.4, y0 - h * 0.6, x + lean, y0 - h);
-    c.quadraticCurveTo(x + lean * 0.4 + 1.4, y0 - h * 0.6, x + 2.2, y0);
+    c.moveTo(x - w, base);
+    c.quadraticCurveTo(x + lean * 0.35, base - h * 0.55, x + lean, base - h);
+    c.quadraticCurveTo(x + lean * 0.35 + w * 0.5, base - h * 0.55, x + w, base);
     c.fill();
+  };
+  c.fillStyle = "#3F8A2C";
+  c.fillRect(6, 70, 116, 58);
+  // back leaves in the body colour, then the sunlit ones on top
+  for (const [col, n, w] of [["#3F8A2C", 22, 3.2], ["#4E9A34", 20, 2.8], ["#6CC04A", 12, 2.2], ["#8ED45A", 5, 1.8]] as const) {
+    c.fillStyle = col;
+    for (let i = 0; i < n; i++) {
+      const x = 12 + r() * 104;
+      const lean = (x - 64) * 0.45 + (r() - 0.5) * 12;
+      leaf(x, 96 + r() * 20, 70 + r() * 18, lean, w);
+    }
   }
   return bled(cv, [78, 154, 52]);
 }
@@ -137,7 +124,7 @@ export function rice(opts: { x0: number; x1: number; z0: number; z1: number }) {
       if (planted(px, pz)) spots.push([px, pz, 0.95 + r() * 0.08]);
     }
   }
-  return cards(spots, clumpTexture(), 0.5, 0.5, r, true);
+  return cards(spots, clumpTexture(), 0.45, 0.62, r, true);
 }
 
 /** low weeds scattered over the verges: rects to fill, avoiding nothing else */

@@ -83,7 +83,11 @@ function ground() {
           vec2 q = (p + vec2(3.0 + h21(vec2(rowId, 9.0)) * cell.x, 0.4)) / cell;
           vec2 id = floor(q), f = fract(q);
           vec2 lev = min(f, 1.0 - f) * cell;
-          if (min(lev.x, lev.y) < 0.3) return uLevee * (0.9 + 0.15 * n21(p * 1.7));
+          // the levee edge is soft by one pixel, so far away it thins to a line instead of stair-stepping
+          float ld = min(lev.x, lev.y);
+          float lw = fwidth(ld);
+          float levee = (1.0 - smoothstep(0.3 - lw, 0.3 + lw, ld)) * (1.0 - smoothstep(0.3, 1.2, lw) * 0.6);
+          vec3 leveeCol = uLevee * (0.9 + 0.15 * n21(p * 1.7));
           float h = h21(id);
           // each field planted a little differently: the patchwork
           vec3 rice = mix(uRice, uRiceDeep, h * 0.8) * (0.94 + 0.12 * h21(id + 11.0));
@@ -92,13 +96,13 @@ function ground() {
           // rows run one way or the other per plot, faded out where they would shimmer
           float along = h21(id + 7.0) > 0.6 ? p.y : p.x;
           float aa = fwidth(along / 0.34);
-          float row = step(0.55, fract(along / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.25, 0.7, aa));
+          float row = step(0.55, fract(along / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.12, 0.35, aa));
           rice = mix(rice, uRiceDeep * 0.92, row * (0.22 + 0.15 * h21(id + 3.0)));
           // wind running over the rice: long soft bands, the leaves turning their pale undersides up
           // straight bands rolling across the field, the way wind shows in rice
           float wave = sin(p.x * 0.11 - uTime * 1.1 + sin(p.y * 0.04) * 1.5) * 0.5 + 0.5;
           rice = mix(rice, rice * vec3(1.12, 1.08, 0.92), smoothstep(0.7, 0.95, wave) * 0.5);
-          return rice;
+          return mix(rice, leveeCol, levee);
         }`,
       )
       .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = groundColor(vW.xz) * uTint;")
@@ -314,7 +318,7 @@ function hills() {
 
 /** fog at half strength: the sugi keep their dark but still sit in the air */
 function halfFog(sh: { fragmentShader: string }) {
-  sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", "fogFactor = 0.0; \n#ifdef USE_FOG\n float ff = 0.5 * smoothstep(fogNear, fogFar, vFogDepth);\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ff);\n#endif");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", "#ifdef USE_FOG\n float ff = 0.5 * smoothstep(fogNear, fogFar, vFogDepth);\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ff);\n#endif");
 }
 
 /* ---------- poles and wires ---------- */
