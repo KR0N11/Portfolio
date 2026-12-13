@@ -35,7 +35,9 @@ There are no tests and no lint script. The check before every commit is:
   - `machine.ts` the machine and its cans; `labels.ts` draws every can label
     on a canvas; `items.ts` which can is which.
   - `world.ts` ground, road, poles, trees, clouds, props; `puff.ts` the
-    painted tree/cloud shader; `grass.ts`, `sky.ts`, `toon.ts`, `bake.ts`
+    painted tree/cloud shader; `ink.ts` the outline pass drawn over the
+    finished frame; `rice.ts` the rice and weed tufts; `grass.ts`, `sky.ts`,
+    `toon.ts`, `bake.ts`
     (merges static meshes so they cost a few draw calls).
   - `sound.ts` all sound is synthesised (no files): cicadas, higurashi at
     dusk, frogs at night, the clunk and the fizz. Off until clicked.
@@ -76,10 +78,17 @@ git worktree remove ../Portfolio-<slug>
 ## Design rules
 These come from versions I rejected.
 - Rural Japan, late July, 2006. Light and clean, not anime, not lofi
-  wallpaper. Shadows are lilac, never black.
+  wallpaper. Match the reference photos' colours: cyan sky, white
+  cumulonimbus, bright rice green. Shadows are cool blue, never black and
+  never lilac.
+- It must read as a drawing, not a 3D render ("drawing vibe like art not the
+  3D ai bullshit"). Flat paint in two or three tones, ink lines on man-made
+  things, foliage and clouds as painted shapes with no outline.
 - Art must look hand-made. Failures so far: global dither (screen door), mode
   filters (camouflage), glow, gold gradients, template layouts, serif
-  monogram icons. Light at night is flat shapes, never a soft halo.
+  monogram icons, clouds as stacked shaded balls, ink that traces depth noise
+  on the ground. Light at night is a soft pool on the ground, no bloom or
+  halo in the air.
 - No real brands, no scenes copied from a specific anime or game.
 - Fonts: M PLUS Rounded 1c (700/800) for anything printed on the machine
   and the menus; IBM Plex Sans for paragraphs.
