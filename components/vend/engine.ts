@@ -225,7 +225,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   });
 
   // the outlines are drawn over the finished picture, like ink over paint
-  const ink = inkPass(renderer, camera, light.lamp > 0 ? "#0B1024" : "#1F2B48", new URLSearchParams(location.search).get("ink") === "0" ? 0 : light.name === "night" ? 0.75 : 1);
+  const grade = { morning: 0.6, day: 1, golden: 0.5, dusk: 0, night: 0 }[light.name] ?? 0;
+  const ink = inkPass(renderer, camera, light.lamp > 0 ? "#0B1024" : "#1F2B48", new URLSearchParams(location.search).get("ink") === "0" ? 0 : light.name === "night" ? 0.75 : 1, grade);
   renderer.info.autoReset = false;
 
   const engine: Engine = {

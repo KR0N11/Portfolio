@@ -350,7 +350,11 @@ export function createDirector(e: Engine, opts: { skipOpener: boolean; reduced: 
       e.scene.add(fizz);
       fizz.userData.t = 0;
     }
-    if (T >= 2.85) set("reading");
+    // drops still in the air would freeze once reading starts: clear them
+    if (T >= 2.85) {
+      cleanupHeld();
+      set("reading");
+    }
   }
 
   /** turn the held can's label toward the eye, upright, then spin it by an angle */

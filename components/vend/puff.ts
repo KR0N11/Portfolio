@@ -123,7 +123,7 @@ void main() {
     float sunlit = smoothstep(-0.02, 0.04, lit);
     // inside the light, each bulb's edge away from the sun takes a second,
     // barely darker tone: the creases a painter puts between lit bulbs
-    vec3 lit2 = mix(uCLit, shadow, 0.22);
+    vec3 lit2 = mix(uCLit, shadow, 0.35);
     vec3 litCol = mix(uCLit, lit2, step(dot(n0, uSun), -0.3) * step(lit, 0.6));
     col = mix(shadow, litCol, sunlit);
   }

@@ -45,36 +45,39 @@ function clumpTexture() {
   cv.height = 128;
   const c = cv.getContext("2d")!;
   const r = seeded(31);
-  // the body of the clump: one flat dark mass with a ragged top, like a painter's first pass
+  // rice is painted as a mass, not as blades: a flat body in two tones with a
+  // soft ragged top, and only a few leaf tips breaking the edge
+  const top = (x: number) => 34 + Math.abs(x - 64) * 0.22 + Math.sin(x * 0.21) * 4 + r() * 3;
+  c.fillStyle = "#4E9A34";
+  c.beginPath();
+  c.moveTo(0, 128);
+  for (let x = 0; x <= 128; x += 4) c.lineTo(x, top(x));
+  c.lineTo(128, 128);
+  c.fill();
+  // the shade low in the mass, where the leaves cover each other
   c.fillStyle = "#3F8A2C";
   c.beginPath();
   c.moveTo(0, 128);
-  for (let x = 0; x <= 128; x += 8) c.lineTo(x, 48 + Math.abs(x - 64) * 0.3 + r() * 12);
+  for (let x = 0; x <= 128; x += 8) c.lineTo(x, 78 + r() * 10);
   c.lineTo(128, 128);
   c.fill();
-  // dark blades at the back, sunlit ones in front: the rice's own shading
-  const greens = ["#3F8A2C", "#3F8A2C", "#5DAE3E", "#6CC04A", "#8ED45A"];
-  for (let i = 0; i < 30; i++) {
-    const g = Math.min(4, Math.floor((i / 30) * 5 + r() * 0.8));
-    // blades fan out from the hill a little, and they all reach about the same height
-    const x = 30 + r() * 68;
-    const lean = (x - 64) * 1.5 + (r() - 0.5) * 22;
-    const h = 84 + r() * 42;
-    // each blade darkens to blue-green at its root
-    c.fillStyle = greens[g];
+  // the lit top edge: one band of light green along it
+  c.strokeStyle = "#7CC84E";
+  c.lineWidth = 5;
+  c.beginPath();
+  for (let x = 4; x <= 124; x += 4) c[x === 4 ? "moveTo" : "lineTo"](x, top(x) + 3);
+  c.stroke();
+  // a few leaf tips standing above the mass
+  c.fillStyle = "#6CC04A";
+  for (let i = 0; i < 7; i++) {
+    const x = 16 + r() * 96;
+    const lean = (x - 64) * 0.35 + (r() - 0.5) * 10;
+    const y0 = top(x) + 6, h = 14 + r() * 16;
     c.beginPath();
-    c.moveTo(x - 2.4, 128);
-    c.quadraticCurveTo(x + lean * 0.4, 128 - h * 0.6, x + lean, 128 - h);
-    c.quadraticCurveTo(x + lean * 0.4 + 1.6, 128 - h * 0.6, x + 2.4, 128);
+    c.moveTo(x - 2.2, y0);
+    c.quadraticCurveTo(x + lean * 0.4, y0 - h * 0.6, x + lean, y0 - h);
+    c.quadraticCurveTo(x + lean * 0.4 + 1.4, y0 - h * 0.6, x + 2.2, y0);
     c.fill();
-  }
-  // the lit top of the field: short pale strokes along the tips, as a painter
-  // touches in the light on the upper edge of a mass of rice
-  c.fillStyle = "#8ED45A";
-  for (let i = 0; i < 6; i++) {
-    const x = 24 + r() * 80;
-    const y = 128 - 100 - r() * 18;
-    c.fillRect(x, y, 4, 12 + r() * 10);
   }
   return bled(cv, [78, 154, 52]);
 }
@@ -134,7 +137,7 @@ export function rice(opts: { x0: number; x1: number; z0: number; z1: number }) {
       if (planted(px, pz)) spots.push([px, pz, 0.95 + r() * 0.08]);
     }
   }
-  return cards(spots, clumpTexture(), 0.5, 0.5, r);
+  return cards(spots, clumpTexture(), 0.5, 0.5, r, true);
 }
 
 /** low weeds scattered over the verges: rects to fill, avoiding nothing else */

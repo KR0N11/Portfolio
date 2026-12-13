@@ -10,7 +10,7 @@ import { bake } from "./bake";
 import { grass } from "./grass";
 import { rice, weeds } from "./rice";
 import { heap, puffs, seeded, type Puff } from "./puff";
-import { flat, toon, U } from "./toon";
+import { flat, RAMP, toon, U } from "./toon";
 import { roundFace } from "./labels";
 
 const rnd = seeded(2006);
@@ -308,8 +308,13 @@ function hills() {
   }
   g.add(puffs(forest, { fog: "#9FC6DE", near: 140, far: 1150, lump: 0.6, edge: 0.32, mass: 1.4 }));
   // the sugi hold their dark through the haze: it is what makes them sugi
-  g.add(puffs(sugi, { fog: "#9FC6DE", near: 400, far: 2600, lump: 0.4, edge: 0.32, mass: 1.4 }));
+  g.add(puffs(sugi, { fog: "#9FC6DE", near: 180, far: 1700, lump: 0.4, edge: 0.32, mass: 1.4 }));
   return g;
+}
+
+/** fog at half strength: the sugi keep their dark but still sit in the air */
+function halfFog(sh: { fragmentShader: string }) {
+  sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", "fogFactor = 0.0; \n#ifdef USE_FOG\n float ff = 0.5 * smoothstep(fogNear, fogFar, vFogDepth);\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ff);\n#endif");
 }
 
 /* ---------- poles and wires ---------- */
@@ -444,8 +449,9 @@ function trees() {
   // sugi cedars on the hill behind: dark, pointed, in a ragged row
   const cedar = new THREE.Group();
   // no fog on these: they are the darkest note in the picture, even at 160 m
-  const cedarMat = toon("#1E4232", { fog: false });
-  const cedarShade = toon("#16342A", { fog: false });
+  const cedarMat = new THREE.MeshToonMaterial({ color: "#1E4232", gradientMap: RAMP });
+  const cedarShade = new THREE.MeshToonMaterial({ color: "#16342A", gradientMap: RAMP });
+  cedarMat.onBeforeCompile = cedarShade.onBeforeCompile = halfFog;
   // sugi: tall, narrow, nearly flat-topped dark columns on bare trunks,
   // packed into groves on the rising ground. One lathe per tree with a
   // ragged profile, so no tree is a stack of cones.

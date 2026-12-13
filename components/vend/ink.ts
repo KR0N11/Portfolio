@@ -24,6 +24,7 @@ uniform float uFar;
 uniform float uR;
 uniform vec3 uInk;
 uniform float uStrength;
+uniform float uGrade;
 varying vec2 vUv;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -70,6 +71,10 @@ void main() {
   line *= 1.0 - smoothstep(28.0, 95.0, d);
   vec3 ink = mix(col * vec3(0.22, 0.24, 0.32), uInk, 0.3);
   vec3 outc = mix(col, ink, line * uStrength);
+  // the day's light: warm where the sun lands, cool blue in the shade, like REF_B
+  float tone = dot(outc, vec3(0.2126, 0.7152, 0.0722));
+  vec3 grade = mix(vec3(0.9, 0.97, 1.12), vec3(1.05, 1.0, 0.92), smoothstep(0.04, 0.45, tone));
+  outc *= mix(vec3(1.0), grade, uGrade);
   // paper: a faint fibrous tooth fixed to the screen, a few pixels across, never per-pixel
   float tooth = noise(px * 0.22) * 0.6 + noise(px * vec2(0.05, 0.6)) * 0.4;
   outc *= 0.975 + 0.04 * tooth;
@@ -82,7 +87,7 @@ export function noInk(sh: { fragmentShader: string }) {
   sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  gl_FragColor.a = 0.25;");
 }
 
-export function inkPass(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, ink: string, strength: number) {
+export function inkPass(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, ink: string, strength: number, grade = 0) {
   const depth = new THREE.DepthTexture(1, 1);
   depth.type = THREE.UnsignedIntType;
   const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, depthTexture: depth, type: THREE.HalfFloatType });
@@ -100,6 +105,7 @@ export function inkPass(renderer: THREE.WebGLRenderer, camera: THREE.Perspective
       uR: { value: 1 },
       uInk: { value: new THREE.Color(ink) },
       uStrength: { value: strength },
+      uGrade: { value: grade },
     },
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
