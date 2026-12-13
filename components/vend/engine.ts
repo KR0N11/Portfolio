@@ -190,6 +190,11 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       pool.rotation.x = Math.PI / 2;
       pool.position.set(0, 0.075, 0.34);
       m.group.add(pool);
+      // and the same light on whatever stands near: bins, bench, the grass tips.
+      // Short reach, so it stays a pool and never lights the field
+      const spill = new THREE.PointLight("#F6E6BE", 2.2, 4.5, 2);
+      spill.position.set(0, 0.45, 1.3);
+      m.group.add(spill);
     }
   }
 

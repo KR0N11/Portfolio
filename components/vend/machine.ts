@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { ITEMS, type Container, type Item } from "./items";
 import { drawLabel, roundFace } from "./labels";
 import { P } from "./palette";
-import { CAN_RAMP, flat, toon } from "./toon";
+import { flat, RAMP, toon } from "./toon";
 
 /* window and rows, in metres */
 export const WIN = { x0: -0.46, x1: 0.3, y0: 1.0, y1: 1.56 };
@@ -352,17 +352,17 @@ function weather(c: CanvasRenderingContext2D, w: number, h: number, seedStart: n
   const starts = [w * (0.1 + rnd() * 0.1), w * (0.14 + rnd() * 0.12), w * (0.7 + rnd() * 0.15), w * (0.78 + rnd() * 0.1)];
   for (const x of starts) {
     const len = 90 + rnd() * 420;
-    const wid = 16 + rnd() * 22;
-    const g = c.createLinearGradient(0, 0, 0, len);
-    g.addColorStop(0, "rgba(104,94,80,0.24)");
-    g.addColorStop(1, "rgba(104,94,80,0)");
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(x - wid / 2, 0);
-    c.lineTo(x + wid / 2, 0);
-    c.quadraticCurveTo(x + wid * 0.2, len * 0.6, x + (rnd() - 0.5) * 6, len);
-    c.quadraticCurveTo(x - wid * 0.3, len * 0.5, x - wid / 2, 0);
-    c.fill();
+    // thin and dark, wandering a little, broken where the water dripped off
+    const wid = x === starts[2] ? 9 : 3 + rnd() * 3;
+    let y = 0, cx = x;
+    while (y < len) {
+      const seg = 14 + rnd() * 40;
+      const a = 0.42 * (1 - y / len);
+      c.fillStyle = `rgba(92,82,70,${a.toFixed(3)})`;
+      c.fillRect(cx - wid / 2, y, wid * (0.7 + rnd() * 0.5), seg);
+      y += seg + (rnd() < 0.3 ? 6 + rnd() * 18 : 0);
+      cx += (rnd() - 0.5) * 3;
+    }
   }
   // scraped paint at handlebar height
   c.fillStyle = "rgba(236,236,228,0.85)";
@@ -481,7 +481,7 @@ export function machine(): Machine {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 8;
       const prof = PROFILES[it.container];
-      const canMat = new THREE.MeshToonMaterial({ map: tex, gradientMap: CAN_RAMP });
+      const canMat = new THREE.MeshToonMaterial({ map: tex, gradientMap: RAMP });
       canMat.userData.lit = 0.95;
       const mats: THREE.Material[] = [canMat];
       const mesh = new THREE.Mesh(containerGeometry(it.container), mats[0]);

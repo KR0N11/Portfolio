@@ -124,6 +124,9 @@ void main() {
     // lit from the sun side and from above: the shadow gathers on the far
     // side and along the underside, the way a cumulonimbus is painted
     float lit = dot(un, uSun) * 0.9 + upness * 0.5 - 0.02;
+    // the tower's own light, without the ball: deep in the shade no ball may catch light
+    float litHeap = dot(normalize(off), uSun) * 0.9 + upness * 0.5 - 0.02;
+    lit = min(lit, litHeap + 0.12);
     vec3 shadow = mix(uCShade * uShadeTint, uFog, 0.18);
     float sunlit = smoothstep(-0.02, 0.04, lit);
     // inside the light, each bulb's edge away from the sun takes a second,

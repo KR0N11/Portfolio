@@ -52,7 +52,7 @@ function ground() {
           vec2 q = p * 0.018 + vec2(uTime * 0.012, uTime * 0.004);
           float n = n21(q) * 0.55 + n21(q * 2.3 + 4.1) * 0.3 + n21(q * 6.1 + 9.7) * 0.15;
           // kept off the machine's pad, which has no way to darken with them
-          return step(0.7, n) * smoothstep(9.0, 16.0, length(p));
+          return step(0.64, n) * smoothstep(9.0, 16.0, length(p));
         }
         vec3 groundColor(vec2 p) {
           // the irrigation ditch behind the pad: concrete lips, a strip of water
@@ -112,7 +112,7 @@ function ground() {
       )
       .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = groundColor(vW.xz) * uTint;")
       // cloud shadows take the sun away, like a real shadow
-      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.directDiffuse *= 1.0 - 0.3 * cloudShadow(vW.xz);");
+      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.directDiffuse *= 1.0 - 0.38 * cloudShadow(vW.xz);");
   };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000, 1, 1), mat);
   m.rotation.x = -Math.PI / 2;
