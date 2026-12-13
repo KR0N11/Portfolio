@@ -97,7 +97,7 @@ const L: Record<TimeName, Light> = {
     pool: 0,
     ridge: 1,
     cloud: 1,
-    cloudTint: "#FFDDB8",
+    cloudTint: "#FFE6C2",
   },
   // after sunset: an orange band low, deep blue high, no shadows to speak of
   dusk: {
@@ -105,7 +105,7 @@ const L: Record<TimeName, Light> = {
     skyTop: "#2B3F7A",
     skyLow: "#E88A4A",
     haze: "#7D8AA6",
-    fog: [50, 520],
+    fog: [90, 950],
     hemiSky: "#7F94C8",
     hemiGround: "#4A4030",
     hemi: 1.25,

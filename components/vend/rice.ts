@@ -51,8 +51,8 @@ function clumpTexture() {
     const g = Math.min(4, Math.floor((i / 52) * 5 + r() * 0.8));
     // blades fan out from the hill a little, and they all reach about the same height
     const x = 30 + r() * 68;
-    const lean = (x - 64) * 1.5 + (r() - 0.5) * 16;
-    const h = 108 + r() * 18;
+    const lean = (x - 64) * 1.5 + (r() - 0.5) * 22;
+    const h = 84 + r() * 42;
     // each blade darkens to blue-green at its root
     c.fillStyle = greens[g];
     c.beginPath();
@@ -60,6 +60,14 @@ function clumpTexture() {
     c.quadraticCurveTo(x + lean * 0.4, 128 - h * 0.6, x + lean, 128 - h);
     c.quadraticCurveTo(x + lean * 0.4 + 1.6, 128 - h * 0.6, x + 2.4, 128);
     c.fill();
+  }
+  // the lit top of the field: short pale strokes along the tips, as a painter
+  // touches in the light on the upper edge of a mass of rice
+  c.fillStyle = "#B8E870";
+  for (let i = 0; i < 16; i++) {
+    const x = 14 + r() * 100;
+    const y = 128 - 96 - r() * 24;
+    c.fillRect(x, y, 2.2, 8 + r() * 10);
   }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -99,10 +107,16 @@ export function weeds(zones: { x0: number; x1: number; z0: number; z1: number }[
   const r = seeded(19);
   const spots: [number, number, number][] = [];
   for (const zn of zones) {
-    const n = Math.round((zn.x1 - zn.x0) * (zn.z1 - zn.z0) * 5);
-    for (let i = 0; i < n; i++) {
-      const x = zn.x0 + r() * (zn.x1 - zn.x0), z = zn.z0 + r() * (zn.z1 - zn.z0);
-      if (keep(x, z)) spots.push([x, z, 0.6 + r() * 0.5]);
+    // tufts gather in clumps with plain lawn between, the way a verge grows back after mowing
+    const clumps = Math.max(1, Math.round((zn.x1 - zn.x0) * (zn.z1 - zn.z0) * 0.35));
+    for (let k = 0; k < clumps; k++) {
+      const cx = zn.x0 + r() * (zn.x1 - zn.x0), cz = zn.z0 + r() * (zn.z1 - zn.z0);
+      const n = 4 + Math.floor(r() * 9);
+      for (let i = 0; i < n; i++) {
+        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.45;
+        const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * 0.7;
+        if (x > zn.x0 && x < zn.x1 && z > zn.z0 && z < zn.z1 && keep(x, z)) spots.push([x, z, 0.8 + r() * 0.7]);
+      }
     }
   }
   return cards(spots, weedTexture(), 0.55, 0.22, r);

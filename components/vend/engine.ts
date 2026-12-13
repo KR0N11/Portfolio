@@ -211,6 +211,9 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     mat.uniforms.uFog.value.set(toSky ? light.skyLow : light.haze);
     mat.uniforms.uTint.value.set(light.tint);
     if (toSky) mat.uniforms.uTint.value.set(light.cloudTint).multiplyScalar(light.cloud);
+    // the shadow side of a cloud goes cooler as the sun warms the lit side
+    if (toSky && light.name === "golden") mat.uniforms.uShadeTint.value.set("#C2B2D6");
+    if (toSky && light.name === "dusk") mat.uniforms.uShadeTint.value.set("#B8A8CC");
   });
   // the mountains are flat colour: take the hour's tint, and sink into the night
   scene.traverse((o) => {
@@ -221,7 +224,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
   });
 
   // the outlines are drawn over the finished picture, like ink over paint
-  const ink = inkPass(renderer, camera, light.lamp > 0 ? "#0B1024" : "#1F2B48", light.name === "night" ? 0.75 : 1);
+  const ink = inkPass(renderer, camera, light.lamp > 0 ? "#0B1024" : "#1F2B48", new URLSearchParams(location.search).get("ink") === "0" ? 0 : light.name === "night" ? 0.75 : 1);
   renderer.info.autoReset = false;
 
   const engine: Engine = {

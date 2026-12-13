@@ -52,17 +52,22 @@ void main() {
   float du = lin(uv + vec2(0.0, r) * uTexel);
   float dd = lin(uv - vec2(0.0, r) * uTexel);
   // silhouette: a neighbour is much further away, so this pixel is an edge of the nearer thing
-  float jump = max(max(dl, dr), max(du, dd)) - d;
-  float edge = smoothstep(0.025, 0.07, jump / d);
+  // on a plane seen at a slant depth changes about equally on both sides of a
+  // pixel; at a real edge only one side jumps. Count only the lopsided part.
+  float ex = max(dl, dr) - d - 1.6 * abs(d - min(dl, dr));
+  float ey = max(du, dd) - d - 1.6 * abs(d - min(du, dd));
+  float jump = max(ex, ey);
+  float edge = smoothstep(0.015, 0.04, jump / d);
   // fold: the surface bends (second difference of depth), drawn lighter
   float bend = abs(dl + dr - 2.0 * d) + abs(du + dd - 2.0 * d);
-  float fold = smoothstep(0.01, 0.025, bend / d) * 0.6;
+  // only up close: further out the depth buffer is too coarse and folds turn into worms
+  float fold = smoothstep(0.02, 0.05, bend / d) * 0.6 * (1.0 - smoothstep(6.0, 10.0, d));
   float line = max(edge, fold);
   // grass and rice mark themselves (alpha 0.25): painted, never inked
   line *= step(0.5, texture2D(tColor, uv).a) * step(0.5, src.a);
   // only the near world is inked; the background is pure paint
   line *= 1.0 - smoothstep(28.0, 95.0, d);
-  vec3 ink = mix(col * vec3(0.3, 0.32, 0.4), uInk, 0.2);
+  vec3 ink = mix(col * vec3(0.22, 0.24, 0.32), uInk, 0.3);
   vec3 outc = mix(col, ink, line * uStrength);
   // paper: a faint fibrous tooth fixed to the screen, a few pixels across, never per-pixel
   float tooth = noise(px * 0.22) * 0.6 + noise(px * vec2(0.05, 0.6)) * 0.4;
@@ -107,8 +112,8 @@ export function inkPass(renderer: THREE.WebGLRenderer, camera: THREE.Perspective
       renderer.getDrawingBufferSize(size);
       rt.setSize(size.x, size.y);
       mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
-      // about 2 css pixels of reach, whatever the screen density
-      mat.uniforms.uR.value = 2.0 * renderer.getPixelRatio();
+      // about 2.8 css pixels of reach: a pen line, not a hairline, whatever the screen density
+      mat.uniforms.uR.value = 2.8 * renderer.getPixelRatio();
     },
     render(scene: THREE.Scene) {
       mat.uniforms.uNear.value = camera.near;

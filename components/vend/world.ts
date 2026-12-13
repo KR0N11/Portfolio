@@ -52,7 +52,7 @@ function ground() {
           vec2 q = p * 0.018 + vec2(uTime * 0.012, uTime * 0.004);
           float n = n21(q) * 0.55 + n21(q * 2.3 + 4.1) * 0.3 + n21(q * 6.1 + 9.7) * 0.15;
           // kept off the machine's pad, which has no way to darken with them
-          return step(0.62, n) * smoothstep(9.0, 16.0, length(p));
+          return step(0.7, n) * smoothstep(9.0, 16.0, length(p));
         }
         vec3 groundColor(vec2 p) {
           // the irrigation ditch behind the pad: concrete lips, a strip of water
@@ -95,15 +95,15 @@ function ground() {
           float row = step(0.55, fract(along / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.25, 0.7, aa));
           rice = mix(rice, uRiceDeep * 0.92, row * (0.22 + 0.15 * h21(id + 3.0)));
           // wind running over the rice: long soft bands, the leaves turning their pale undersides up
-          float wave = n21(vec2(p.x * 0.05 + uTime * 0.35, p.y * 0.12 + uTime * 0.08));
-          rice = mix(rice, rice * vec3(1.18, 1.12, 0.9), smoothstep(0.55, 0.8, wave) * 0.55);
-          rice = mix(rice, uRiceDeep * 0.85, smoothstep(0.45, 0.2, wave) * 0.35);
+          // straight bands rolling across the field, the way wind shows in rice
+          float wave = sin(p.x * 0.11 - uTime * 1.1 + sin(p.y * 0.04) * 1.5) * 0.5 + 0.5;
+          rice = mix(rice, rice * vec3(1.12, 1.08, 0.92), smoothstep(0.7, 0.95, wave) * 0.5);
           return rice;
         }`,
       )
       .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = groundColor(vW.xz) * uTint;")
       // cloud shadows take the sun away, like a real shadow
-      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.directDiffuse *= 1.0 - 0.45 * cloudShadow(vW.xz);");
+      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.directDiffuse *= 1.0 - 0.3 * cloudShadow(vW.xz);");
   };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000, 1, 1), mat);
   m.rotation.x = -Math.PI / 2;
@@ -221,18 +221,22 @@ function ridgeRing(radius: number, base: number, amp: number, color: string, see
     heights.push(Math.max(base * 0.3, h));
   }
   const pos: number[] = [];
+  const col: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i <= N; i++) {
     const a = (i / N) * Math.PI * 2;
     const x = Math.cos(a) * radius;
     const z = Math.sin(a) * radius;
     pos.push(x, -2, z, x, heights[i], z);
+    // haze rises off the paddies: the foot of each ridge is paler than its crest
+    col.push(1.22, 1.2, 1.16, 1, 1, 1);
     if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
-  const ridge = new THREE.Mesh(g, flat(color, { side: THREE.DoubleSide, fog: false }));
+  const ridge = new THREE.Mesh(g, flat(color, { side: THREE.DoubleSide, fog: false, vertexColors: true }));
   // unlit, so the time of day recolours it directly (engine.ts)
   ridge.userData.ridge = true;
   return ridge;
@@ -893,6 +897,18 @@ function pad() {
   c.lineTo(390, 220);
   c.lineTo(440, 120);
   c.stroke();
+  // rain stains creeping in from the edges, darker where water sits
+  for (let i = 0; i < 26; i++) {
+    const side = i % 4;
+    const t = ((i * 97) % 100) / 100;
+    const x = side < 2 ? t * 512 : side === 2 ? 0 : 512;
+    const y = side < 2 ? (side === 0 ? 0 : 320) : t * 320;
+    const gr = c.createRadialGradient(x, y, 0, x, y, 30 + (i % 5) * 9);
+    gr.addColorStop(0, "rgba(140,138,124,0.32)");
+    gr.addColorStop(1, "rgba(140,138,124,0)");
+    c.fillStyle = gr;
+    c.fillRect(x - 80, y - 80, 160, 160);
+  }
   // the power cable taped along the pad
   c.strokeStyle = "#3a3f52";
   c.lineWidth = 6;

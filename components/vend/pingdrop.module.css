@@ -83,16 +83,15 @@
   all: unset;
   cursor: pointer;
   color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
-  text-decoration-color: transparent;
+  text-decoration: none;
 }
 .links a:hover,
 .links a:focus-visible,
 .sound:hover,
 .sound:focus-visible {
-  text-decoration-color: currentColor;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 .sound[aria-pressed="true"] {
   color: var(--cold);
@@ -477,23 +476,28 @@
 .facts {
   width: 100%;
   border-collapse: collapse;
-  margin: 22px 0 6px;
-  border: 2px solid var(--ink);
+  margin: 20px 0 6px;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
 }
+/* printed small: hairlines between rows, no grid */
 .facts th,
 .facts td {
   text-align: left;
   vertical-align: top;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--rule);
-  font-size: 15px;
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px dotted var(--rule);
+  font-size: 14.5px;
+}
+.facts tr:last-child th,
+.facts tr:last-child td {
+  border-bottom: 0;
 }
 .facts th {
-  width: 118px;
+  width: 112px;
   font-family: var(--round);
   font-weight: 800;
-  font-size: 13px;
-  border-right: 1px solid var(--rule);
+  font-size: 12.5px;
 }
 .facts th span {
   display: block;
@@ -618,10 +622,6 @@
   .title {
     font-size: 32px;
   }
-  .tab {
-    top: 10px;
-    right: 12px;
-  }
   .facts th {
     width: 92px;
   }
@@ -659,4 +659,25 @@
 }
 .root[data-nogl] .menuBtn {
   display: none;
+}
+
+/* the name and links arrive with the machine, not during the ride in */
+[data-phase="opener"] :is(.mast, .links),
+[data-phase="loading"] :is(.mast, .links) {
+  opacity: 0;
+}
+.mast,
+.links {
+  transition: opacity 600ms;
+}
+@media (max-width: 760px) {
+  /* the put-it-back tab sits on its own line above the label, never over it */
+  .tab {
+    position: relative;
+    top: auto;
+    right: auto;
+    display: flex;
+    width: max-content;
+    margin: 8px 10px 8px auto;
+  }
 }

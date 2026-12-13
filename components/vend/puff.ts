@@ -26,6 +26,8 @@ varying float vSeed;
 varying vec3 vCenter;
 varying float vR;
 varying vec3 vHeapN;
+varying vec3 vHeapC;
+varying vec3 vUp;
 varying float vWy;
 void main() {
   vec4 wc = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -41,6 +43,8 @@ void main() {
   vec3 out3 = wc.xyz - aHeap;
   vHeapN = length(out3) > 0.001 ? normalize((viewMatrix * vec4(out3, 0.0)).xyz) : vec3(0.0, 0.0, 1.0);
   vCenter = vc.xyz;
+  vHeapC = (viewMatrix * vec4(aHeap, 1.0)).xyz;
+  vUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
   vWy = wc.y;
   vR = s;
   vUv = position.xy * 1.2;
@@ -59,6 +63,11 @@ uniform float uMass;
 uniform float uEdge;
 uniform float uSoft;
 uniform vec2 uBase;
+uniform vec3 uShadeTint;
+uniform vec3 uCLit;
+uniform vec3 uCShade;
+varying vec3 vHeapC;
+varying vec3 vUp;
 varying float vWy;
 varying vec2 vUv;
 varying vec3 vLit;
@@ -95,8 +104,17 @@ void main() {
   // painted clouds: the sunlit edge stays crisp, the shadow side is one
   // brushed gradient instead of bands, and the base melts into the haze
   if (uSoft > 0.0) {
-    vec3 shadeRun = mix(vShade, vMid, smoothstep(-0.7, 0.2, d));
-    col = mix(shadeRun, vLit, step(0.24, d));
+    // shade the whole tower as one body: the normal comes from where this
+    // pixel sits on the ball relative to the tower's axis, so it runs on
+    // smoothly from one ball into the next and no ball shows as a stamp.
+    // Height counts for less than width: a tower, not a sphere.
+    vec3 surf = vCenter + vec3(p * vR, z * vR);
+    vec3 off = surf - vHeapC;
+    off -= vUp * dot(off, vUp) * 0.55;
+    vec3 un = normalize(normalize(off) + n * 0.12);
+    float du = dot(un, uSun);
+    // two shapes only: the lit body and one flat shadow, as a painter blocks it in
+    col = mix(uCShade * uShadeTint, uCLit, smoothstep(0.1, 0.16, du));
   }
 
   vec3 pos = vCenter + vec3(p * vR, z * vR);
@@ -147,6 +165,9 @@ export function puffs(list: Puff[], opts: { fog: string; near: number; far: numb
       uMass: { value: opts.mass ?? 1.6 },
       uEdge: { value: opts.edge ?? 0.34 },
       uSoft: { value: opts.soft ? 1 : 0 },
+      uShadeTint: { value: new THREE.Color(1, 1, 1) },
+      uCLit: { value: new THREE.Color("#FFFFFF") },
+      uCShade: { value: new THREE.Color("#C4CDDA") },
       uBase: { value: new THREE.Vector2(...(opts.base ?? [0, 1])) },
     },
   });
