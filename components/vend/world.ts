@@ -74,8 +74,8 @@ function ground() {
           // the verge is weeds, not lawn: darker clumps and lighter clover patches
           g *= 0.88 + 0.2 * n21(p * 2.3) * (1.0 - smoothstep(0.3, 0.8, fwidth(p.x * 2.3)));
           g = mix(g, g * vec3(1.12, 1.1, 0.92), step(0.72, n21(p * 0.9 + 3.1)) * 0.6);
-          // mowing stripes: the mower ran along the road, light and dark passes
-          g *= 0.93 + 0.12 * step(0.5, fract(p.y * 0.85 + n21(p * 0.25) * 0.35));
+          // cut with a brush cutter: patches of short and long grass, not stripes
+          g *= 0.94 + 0.1 * step(0.55, n21(p * 0.45 + n21(p * 0.13) * 2.0));
           g = mix(g, g * vec3(0.86, 0.84, 0.72), worn * 0.5);
           if (paddy < 0.5) return g;
           float rowId = floor((p.y + 0.4) / 11.0);
@@ -277,6 +277,7 @@ function hills() {
   g.add(body);
   // the forest on it: crowns over the whole face, broadleaf and the odd sugi
   const forest: Puff[] = [];
+  const sugi: Puff[] = [];
   const tones: [string, string, string][] = [
     ["#5E9A34", "#3C7530", "#22472A"],
     ["#7DB443", "#4E8A35", "#2E5A22"],
@@ -296,7 +297,7 @@ function hills() {
       // sugi stands come in patches along the hill: narrow dark spires
       const stand = Math.sin(th * 7 + 2.1) + 0.5 * Math.sin(th * 23) > 0.9;
       if (stand) {
-        for (let j = 0; j < 4; j++) forest.push({ x, y: t * h + j * 4.2, z, r: 4.6 - j * 0.9, lit: SUGI[0], mid: SUGI[1], shade: SUGI[2], c: [x, t * h - 2, z] });
+        for (let j = 0; j < 4; j++) sugi.push({ x, y: t * h + j * 4.2, z, r: 4.6 - j * 0.9, lit: SUGI[0], mid: SUGI[1], shade: SUGI[2], c: [x, t * h - 2, z] });
         continue;
       }
       const tone = tones[Math.floor(rnd() * 4)];
@@ -306,6 +307,8 @@ function hills() {
     }
   }
   g.add(puffs(forest, { fog: "#9FC6DE", near: 140, far: 1150, lump: 0.6, edge: 0.32, mass: 1.4 }));
+  // the sugi hold their dark through the haze: it is what makes them sugi
+  g.add(puffs(sugi, { fog: "#9FC6DE", near: 400, far: 2600, lump: 0.4, edge: 0.32, mass: 1.4 }));
   return g;
 }
 
@@ -440,8 +443,9 @@ function trees() {
 
   // sugi cedars on the hill behind: dark, pointed, in a ragged row
   const cedar = new THREE.Group();
-  const cedarMat = toon("#1A3A2C");
-  const cedarShade = toon("#132E23");
+  // no fog on these: they are the darkest note in the picture, even at 160 m
+  const cedarMat = toon("#1E4232", { fog: false });
+  const cedarShade = toon("#16342A", { fog: false });
   // sugi: tall, narrow, nearly flat-topped dark columns on bare trunks,
   // packed into groves on the rising ground. One lathe per tree with a
   // ragged profile, so no tree is a stack of cones.

@@ -49,11 +49,11 @@ function clumpTexture() {
   c.fillStyle = "#3F8A2C";
   c.beginPath();
   c.moveTo(0, 128);
-  for (let x = 0; x <= 128; x += 8) c.lineTo(x, 70 + Math.abs(x - 64) * 0.35 + r() * 14);
+  for (let x = 0; x <= 128; x += 8) c.lineTo(x, 48 + Math.abs(x - 64) * 0.3 + r() * 12);
   c.lineTo(128, 128);
   c.fill();
   // dark blades at the back, sunlit ones in front: the rice's own shading
-  const greens = ["#3F8A2C", "#3F8A2C", "#6CC04A", "#6CC04A", "#B8E870"];
+  const greens = ["#3F8A2C", "#3F8A2C", "#5DAE3E", "#6CC04A", "#8ED45A"];
   for (let i = 0; i < 30; i++) {
     const g = Math.min(4, Math.floor((i / 30) * 5 + r() * 0.8));
     // blades fan out from the hill a little, and they all reach about the same height
@@ -70,11 +70,11 @@ function clumpTexture() {
   }
   // the lit top of the field: short pale strokes along the tips, as a painter
   // touches in the light on the upper edge of a mass of rice
-  c.fillStyle = "#B8E870";
-  for (let i = 0; i < 16; i++) {
-    const x = 14 + r() * 100;
-    const y = 128 - 96 - r() * 24;
-    c.fillRect(x, y, 2.2, 8 + r() * 10);
+  c.fillStyle = "#8ED45A";
+  for (let i = 0; i < 6; i++) {
+    const x = 24 + r() * 80;
+    const y = 128 - 100 - r() * 18;
+    c.fillRect(x, y, 4, 12 + r() * 10);
   }
   return bled(cv, [78, 154, 52]);
 }
@@ -154,15 +154,15 @@ export function weeds(zones: { x0: number; x1: number; z0: number; z1: number }[
       }
     }
   }
-  return cards(spots, weedTexture(), 0.55, 0.22, r);
+  return cards(spots, weedTexture(), 0.55, 0.22, r, true);
 }
 
-function cards(spots: [number, number, number][], map: THREE.Texture, w: number, hgt: number, r: () => number) {
-  // two crossed cards, pivot at the root
+function cards(spots: [number, number, number][], map: THREE.Texture, w: number, hgt: number, r: () => number, facing = false) {
+  // two crossed cards, pivot at the root; or one card that always faces the
+  // viewer, which reads as a drawn shape because its edge is never seen
   const a = new THREE.PlaneGeometry(w, hgt);
   a.translate(0, hgt / 2, 0);
-  const b = a.clone().rotateY(Math.PI / 2.6);
-  const geo = mergeTwo(a, b);
+  const geo = facing ? a : mergeTwo(a, a.clone().rotateY(Math.PI / 2.6));
   const mat = new THREE.MeshToonMaterial({ map, gradientMap: RAMP, alphaTest: 0.5, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     noInk(sh);
@@ -180,6 +180,16 @@ function cards(spots: [number, number, number][], map: THREE.Texture, w: number,
         transformed.x += position.y * position.y * (0.06 + 0.22 * w);
         transformed.z += position.y * position.y * 0.08 * sin(uTime * 1.3 + root.x);`,
       );
+    if (facing) {
+      // place the card in view space: same root, but its corners laid out on the screen's axes
+      sh.vertexShader = sh.vertexShader.replace(
+        "#include <project_vertex>",
+        `float sc = length(instanceMatrix[1].xyz);
+        vec4 mvPosition = modelViewMatrix * vec4(root, 1.0);
+        mvPosition.xy += transformed.xy * sc;
+        gl_Position = projectionMatrix * mvPosition;`,
+      );
+    }
   };
   const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
   const m = new THREE.Matrix4();

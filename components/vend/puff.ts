@@ -94,6 +94,7 @@ void main() {
   float k = r / edge;
   float z = sqrt(max(0.0, 1.0 - k * k));
   vec3 n = normalize(vec3(p / edge, z));
+  vec3 n0 = n;
   // lumps: tilt the normal by noise so the tone edges wander like brush strokes
   vec2 l = p * 3.0 + vSeed * 13.0;
   n = normalize(n + uLump * vec3(noise(l) - 0.5, noise(l + 7.3) - 0.5, 0.0));
@@ -114,12 +115,17 @@ void main() {
     off -= vUp * dot(off, vUp) * 0.55;
     // which way this point faces: mostly the tower's, partly its own bulb's,
     // so the shadow edge scallops round each bulb instead of cutting straight
-    vec3 un = normalize(normalize(off) + n * 0.45);
+    vec3 un = normalize(normalize(off) + n0 * 0.45);
     // lit from the sun side and from above: the shadow gathers on the far
     // side and along the underside, the way a cumulonimbus is painted
     float lit = dot(un, uSun) * 0.9 + upness * 0.5 - 0.02;
     vec3 shadow = mix(uCShade * uShadeTint, uFog, 0.18);
-    col = mix(shadow, uCLit, smoothstep(-0.02, 0.04, lit));
+    float sunlit = smoothstep(-0.02, 0.04, lit);
+    // inside the light, each bulb's edge away from the sun takes a second,
+    // barely darker tone: the creases a painter puts between lit bulbs
+    vec3 lit2 = mix(uCLit, shadow, 0.22);
+    vec3 litCol = mix(uCLit, lit2, step(dot(n0, uSun), -0.3) * step(lit, 0.6));
+    col = mix(shadow, litCol, sunlit);
   }
 
   vec3 pos = vCenter + vec3(p * vR, z * vR);

@@ -375,8 +375,9 @@ export function drawLabel(it: Item, canvas = document.createElement("canvas")) {
 
   // the back: maker, a barcode and the small print, as real cans have
   // left of the seam: the maker and the small print; right of it: the barcode
-  const L = LW * 0.12;
-  text(c, "pingdrop", L, 110, 40, it.ink);
+  // the panel's seam strip covers the first 16 css px, so start well inside it
+  const left = 64;
+  text(c, "pingdrop", left, 110, 40, it.ink, "left");
   const small = [
     `品名　${it.drink.toLowerCase()}`,
     `原材料　${it.tag}`,
@@ -384,7 +385,7 @@ export function drawLabel(it: Item, canvas = document.createElement("canvas")) {
     "製造者　Ping Chun Lui",
     "Montréal, QC",
   ];
-  small.forEach((s, i) => text(c, s, L, 186 + i * 30, 19, it.ink, "center", 700));
+  small.forEach((s, i) => text(c, s, left, 186 + i * 30, Math.min(19, fit(c, s, 190, 19)), it.ink, "left", 700));
   const R = LW * 0.88;
   c.fillStyle = it.ink;
   for (let i = 0; i < 30; i++) {
