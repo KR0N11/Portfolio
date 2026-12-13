@@ -38,33 +38,40 @@ float lin(vec2 uv) {
   return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
 }
 
+/** how much line this point carries, and its depth */
+float inkAt(vec2 uv, float r, out float d) {
+  d = lin(uv);
+  float dl = lin(uv - vec2(r, 0.0) * uTexel);
+  float dr = lin(uv + vec2(r, 0.0) * uTexel);
+  float du = lin(uv + vec2(0.0, r) * uTexel);
+  float dd = lin(uv - vec2(0.0, r) * uTexel);
+  // silhouette: on a plane seen at a slant depth changes about equally on both
+  // sides of a pixel; at a real edge only one side jumps. Count only the lopsided part.
+  float ex = max(dl, dr) - d - 1.6 * abs(d - min(dl, dr));
+  float ey = max(du, dd) - d - 1.6 * abs(d - min(du, dd));
+  float edge = smoothstep(0.015, 0.04, max(ex, ey) / d);
+  // fold: the surface bends (second difference of depth), drawn lighter, and
+  // only up close: further out the depth buffer is too coarse and folds turn into worms
+  float bend = abs(dl + dr - 2.0 * d) + abs(du + dd - 2.0 * d);
+  float fold = smoothstep(0.02, 0.05, bend / d) * 0.6 * (1.0 - smoothstep(6.0, 10.0, d));
+  return max(edge, fold);
+}
+
 void main() {
   vec4 src = texture2D(tColor, vUv);
   vec3 col = src.rgb;
   // the hand: the sampling point drifts a little along a slow noise
   vec2 px = vUv / uTexel;
   vec2 wob = (vec2(noise(px * 0.02), noise(px * 0.02 + 17.3)) - 0.5) * uR * 0.5;
-  // and the pressure: a steady pen, a little heavier where the paint is dark
-  float lum = dot(texture2D(tColor, vUv).rgb, vec3(0.3, 0.55, 0.15));
-  float r = uR * (0.9 + 0.2 * noise(px * 0.01 + 5.1)) * mix(1.25, 0.8, smoothstep(0.2, 0.8, lum));
+  // and the pressure: a steady pen, varying a little along the line. Every
+  // silhouette gets the full width, light paint or dark, so the white machine
+  // is drawn as firmly as the bike.
+  float r = uR * (0.95 + 0.2 * noise(px * 0.01 + 5.1));
+  // the depth buffer has no anti-aliasing, so take the line at two points a
+  // pixel apart and average: edges come out smooth instead of stair-stepped
   vec2 uv = vUv + wob * uTexel;
-  float d = lin(uv);
-  float dl = lin(uv - vec2(r, 0.0) * uTexel);
-  float dr = lin(uv + vec2(r, 0.0) * uTexel);
-  float du = lin(uv + vec2(0.0, r) * uTexel);
-  float dd = lin(uv - vec2(0.0, r) * uTexel);
-  // silhouette: a neighbour is much further away, so this pixel is an edge of the nearer thing
-  // on a plane seen at a slant depth changes about equally on both sides of a
-  // pixel; at a real edge only one side jumps. Count only the lopsided part.
-  float ex = max(dl, dr) - d - 1.6 * abs(d - min(dl, dr));
-  float ey = max(du, dd) - d - 1.6 * abs(d - min(du, dd));
-  float jump = max(ex, ey);
-  float edge = smoothstep(0.015, 0.04, jump / d);
-  // fold: the surface bends (second difference of depth), drawn lighter
-  float bend = abs(dl + dr - 2.0 * d) + abs(du + dd - 2.0 * d);
-  // only up close: further out the depth buffer is too coarse and folds turn into worms
-  float fold = smoothstep(0.02, 0.05, bend / d) * 0.6 * (1.0 - smoothstep(6.0, 10.0, d));
-  float line = max(edge, fold);
+  float d;
+  float line = 0.5 * (inkAt(uv - 0.35 * uTexel, r, d) + inkAt(uv + 0.35 * uTexel, r, d));
   // grass and rice mark themselves (alpha 0.25): painted, never inked
   line *= step(0.5, texture2D(tColor, uv).a) * step(0.5, src.a);
   // only the near world is inked; the background is pure paint
@@ -74,6 +81,8 @@ void main() {
   // the day's light: warm where the sun lands, cool blue in the shade, like REF_B
   float tone = dot(outc, vec3(0.2126, 0.7152, 0.0722));
   vec3 grade = mix(vec3(0.84, 0.94, 1.2), vec3(1.08, 1.01, 0.88), smoothstep(0.04, 0.45, tone));
+  // whites stay white: a white cloud or a white machine is not warmed to cream
+  grade = mix(grade, vec3(1.0), smoothstep(0.7, 0.95, tone));
   outc *= mix(vec3(1.0), grade, uGrade);
   // paper: a faint fibrous tooth fixed to the screen, a few pixels across, never per-pixel
   float tooth = noise(px * 0.22) * 0.6 + noise(px * vec2(0.05, 0.6)) * 0.4;

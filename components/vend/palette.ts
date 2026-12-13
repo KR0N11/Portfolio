@@ -13,7 +13,7 @@ export const P = {
   cloudBase: "#A3B3C6",
   leafLit: "#62B23E",
   leafMid: "#3A8A3C",
-  leafShade: "#2A6A42",
+  leafShade: "#33743F",
   leafBack: "#C8E07A",
   rice: "#62BC34",
   riceDeep: "#3F9A2C",

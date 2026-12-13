@@ -170,7 +170,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
         blending: THREE.AdditiveBlending,
         polygonOffset: true,
         polygonOffsetFactor: -4,
-        uniforms: { uCol: { value: new THREE.Color("#DCE6FA") } },
+        uniforms: { uCol: { value: new THREE.Color("#F0EAD6") } },
         vertexShader: `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `
           uniform vec3 uCol;

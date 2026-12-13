@@ -164,6 +164,7 @@ function lowerTexture() {
       const y = 1000 - Math.pow(rnd(), 1.6) * (18 + 70 * near);
       rust(x, y, 1.2 + rnd() * 2.8 * (0.4 + near), 0.18 + rnd() * 0.35 * (0.3 + near));
     }
+    weather(c, 1000, 940, 11);
   });
 }
 
@@ -325,7 +326,52 @@ function sideTexture() {
     c.fill();
     c.fillStyle = "#283A5B";
     for (let i = 0; i < 5; i++) c.fillRect(150, 940 + i * 30, 240 - (i % 2) * 60, 10);
+    weather(c, 700, 1830, 3);
+    // the bin sticker everyone ignores, gone pale in the sun
+    c.save();
+    c.translate(430, 1560);
+    c.rotate(-0.04);
+    c.fillStyle = "#EEF2E6";
+    c.fillRect(0, 0, 210, 120);
+    txt(c, "空きかんは", 105, 48, 30, "#3E7A4A", "center");
+    txt(c, "くずかごへ", 105, 92, 30, "#3E7A4A", "center");
+    c.restore();
   });
+}
+
+/**
+  Twenty summers outdoors, drawn big enough to read from the road: grey rain
+  streaks hanging from the top edge, a scraped patch where bikes lean, and
+  rust climbing from the foot. Only shapes a painter would actually put in.
+*/
+function weather(c: CanvasRenderingContext2D, w: number, h: number, seedStart: number) {
+  let seed = seedStart;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 9; i++) {
+    const x = 30 + rnd() * (w - 60);
+    const len = 120 + rnd() * 360;
+    const g = c.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, "rgba(96,104,112,0.32)");
+    g.addColorStop(1, "rgba(96,104,112,0)");
+    c.fillStyle = g;
+    c.fillRect(x, 0, 5 + rnd() * 7, len);
+  }
+  // scraped paint at handlebar height
+  c.fillStyle = "rgba(236,236,228,0.85)";
+  c.beginPath();
+  const sx = w * 0.18, sy = h * 0.63;
+  c.moveTo(sx, sy);
+  c.lineTo(sx + 70, sy - 8);
+  c.lineTo(sx + 96, sy + 6);
+  c.lineTo(sx + 40, sy + 16);
+  c.fill();
+  // rust: a ragged warm band at the foot, heaviest at the corners
+  for (let x = 0; x < w; x += 6) {
+    const corner = Math.max(0, 1 - Math.min(x, w - x) / (w * 0.3));
+    const hgt = 8 + corner * 60 * (0.5 + rnd());
+    c.fillStyle = `rgba(150,92,60,${0.25 + corner * 0.35})`;
+    c.fillRect(x, h - hgt, 6, hgt);
+  }
 }
 
 /** the light panel behind the cans: flat bright, two tube bands, a dead moth, dust */

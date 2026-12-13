@@ -10,7 +10,7 @@ import { seeded } from "./puff";
 import { RAMP, U } from "./toon";
 
 /** verge weeds: short mixed blades, white clover heads, the odd yellow */
-function weedTexture() {
+function weedTexture(flowers: boolean) {
   const cv = document.createElement("canvas");
   cv.width = 128;
   cv.height = 64;
@@ -30,10 +30,17 @@ function weedTexture() {
     c.quadraticCurveTo(x + lean * 0.4 + 1.2, 64 - h * 0.6, x + 2, 64);
     c.fill();
   }
-  for (let i = 0; i < 2; i++) {
-    c.fillStyle = i === 1 ? "#F2D74A" : "#EDEFE6";
+  // only some tufts flower, and then a little bunch of one kind, in mixed sizes
+  if (flowers) {
+    c.fillStyle = "#EDEFE6";
+    for (let i = 0; i < 5; i++) {
+      c.beginPath();
+      c.arc(44 + r() * 40, 14 + r() * 18, 1.6 + r() * 2.4, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = "#F2D74A";
     c.beginPath();
-    c.arc(8 + r() * 112, 26 + r() * 22, 2.2 + r(), 0, Math.PI * 2);
+    c.arc(60 + r() * 10, 20 + r() * 8, 2.6, 0, Math.PI * 2);
     c.fill();
   }
   return bled(cv, [78, 154, 52]);
@@ -131,20 +138,25 @@ export function rice(opts: { x0: number; x1: number; z0: number; z1: number }) {
 export function weeds(zones: { x0: number; x1: number; z0: number; z1: number }[], keep: (x: number, z: number) => boolean = () => true) {
   const r = seeded(19);
   const spots: [number, number, number][] = [];
+  const bloom: [number, number, number][] = [];
   for (const zn of zones) {
     // tufts gather in clumps with plain lawn between, the way a verge grows back after mowing
     const clumps = Math.max(1, Math.round((zn.x1 - zn.x0) * (zn.z1 - zn.z0) * 0.35));
     for (let k = 0; k < clumps; k++) {
       const cx = zn.x0 + r() * (zn.x1 - zn.x0), cz = zn.z0 + r() * (zn.z1 - zn.z0);
       const n = 4 + Math.floor(r() * 9);
+      const into = r() < 0.12 ? bloom : spots;
       for (let i = 0; i < n; i++) {
         const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.45;
         const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * 0.7;
-        if (x > zn.x0 && x < zn.x1 && z > zn.z0 && z < zn.z1 && keep(x, z)) spots.push([x, z, 0.8 + r() * 0.7]);
+        if (x > zn.x0 && x < zn.x1 && z > zn.z0 && z < zn.z1 && keep(x, z)) into.push([x, z, 0.8 + r() * 0.7]);
       }
     }
   }
-  return cards(spots, weedTexture(), 0.55, 0.22, r, true);
+  const g = new THREE.Group();
+  g.add(cards(spots, weedTexture(false), 0.55, 0.22, r, true));
+  if (bloom.length) g.add(cards(bloom, weedTexture(true), 0.55, 0.22, r, true));
+  return g;
 }
 
 function cards(spots: [number, number, number][], map: THREE.Texture, w: number, hgt: number, r: () => number, facing = false) {
