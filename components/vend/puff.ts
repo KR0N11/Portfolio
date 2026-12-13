@@ -29,6 +29,7 @@ varying vec3 vHeapN;
 varying vec3 vHeapC;
 varying vec3 vUp;
 varying float vWy;
+uniform float uSoft;
 void main() {
   vec4 wc = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   float s = length((modelMatrix * instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
@@ -39,6 +40,8 @@ void main() {
   vec4 vc = viewMatrix * wc;
   // leaves part round the eye: puffs close to the camera shrink out of its way
   s *= mix(1.0, smoothstep(0.4, 3.2, length(vc.xyz)), uPart);
+  // cloud balls a touch larger, so no sky shows through between them
+  s *= 1.0 + 0.1 * uSoft;
   // which way this puff faces on its whole heap: the heap shades as one mass
   vec3 out3 = wc.xyz - aHeap;
   vHeapN = length(out3) > 0.001 ? normalize((viewMatrix * vec4(out3, 0.0)).xyz) : vec3(0.0, 0.0, 1.0);
@@ -115,7 +118,9 @@ void main() {
     off -= vUp * dot(off, vUp) * 0.55;
     // which way this point faces: mostly the tower's, partly its own bulb's,
     // so the shadow edge scallops round each bulb instead of cutting straight
-    vec3 un = normalize(normalize(off) + n0 * 0.45);
+    // enough of the ball's own facing to scallop the terminator, not so much
+    // that lone crescents of light dot the whole shadow side
+    vec3 un = normalize(normalize(off) + n0 * 0.28);
     // lit from the sun side and from above: the shadow gathers on the far
     // side and along the underside, the way a cumulonimbus is painted
     float lit = dot(un, uSun) * 0.9 + upness * 0.5 - 0.02;
@@ -129,7 +134,11 @@ void main() {
   }
 
   vec3 pos = vCenter + vec3(p * vR, z * vR);
-  vec4 clip = projectionMatrix * vec4(pos, 1.0);
+  // clouds lie flat, one disc over the next like cut paper: where two balls
+  // meet the nearer one's round edge wins, instead of a straight seam where
+  // two curved surfaces cut through each other
+  vec3 dpos = uSoft > 0.0 ? vCenter + vec3(0.0, 0.0, vR) : pos;
+  vec4 clip = projectionMatrix * vec4(dpos, 1.0);
   gl_FragDepth = clip.z / clip.w * 0.5 + 0.5;
   float f = smoothstep(uFogRange.x, uFogRange.y, -pos.z);
   if (uSoft > 0.0) f = max(f, (1.0 - smoothstep(uBase.x, uBase.y, vWy)) * 0.55);

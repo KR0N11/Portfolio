@@ -288,7 +288,8 @@ function hills() {
     ["#4F8C38", "#336A32", "#1E4228"],
     ["#93BE4E", "#5E9438", "#33602A"],
   ];
-  const SUGI: [string, string, string] = ["#18352A", "#10281F", "#0A1C16"];
+  // dark, but green: blended into the blue haze they must still land on blue-green, not slate
+  const SUGI: [string, string, string] = ["#2B6A3E", "#1F5733", "#144526"];
   for (let th = 0; th < Math.PI * 2; th += 0.011) {
     const h = hillHeight(th);
     const rows = Math.max(1, Math.round(h / 9));
