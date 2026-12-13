@@ -1,0 +1,123 @@
+/*
+  The ink: draws the scene into a texture, then traces outlines over it the way
+  an illustrator inks a drawing. A line goes where the depth jumps (an object's
+  edge against what is behind it) and, more faintly, where a surface folds.
+  The line colour is the paint under it, darkened and cooled, never black.
+  Lines wobble a pixel along a fixed noise, like a hand, and fade out with
+  distance: the hills and clouds stay painted, without lines.
+*/
+import * as THREE from "three";
+
+const vert = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+const frag = /* glsl */ `
+uniform sampler2D tColor;
+uniform sampler2D tDepth;
+uniform vec2 uTexel;
+uniform float uNear;
+uniform float uFar;
+uniform float uR;
+uniform vec3 uInk;
+uniform float uStrength;
+varying vec2 vUv;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float lin(vec2 uv) {
+  float z = texture2D(tDepth, uv).x * 2.0 - 1.0;
+  return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
+}
+
+void main() {
+  vec4 src = texture2D(tColor, vUv);
+  vec3 col = src.rgb;
+  // the hand: the sampling point drifts a little along a slow noise
+  vec2 px = vUv / uTexel;
+  vec2 wob = (vec2(noise(px * 0.045), noise(px * 0.045 + 17.3)) - 0.5) * uR * 1.4;
+  // and the pressure: lines thicken and thin along their length
+  float r = uR * (0.75 + 0.6 * noise(px * 0.02 + 5.1));
+  vec2 uv = vUv + wob * uTexel;
+  float d = lin(uv);
+  float dl = lin(uv - vec2(r, 0.0) * uTexel);
+  float dr = lin(uv + vec2(r, 0.0) * uTexel);
+  float du = lin(uv + vec2(0.0, r) * uTexel);
+  float dd = lin(uv - vec2(0.0, r) * uTexel);
+  // silhouette: a neighbour is much further away, so this pixel is an edge of the nearer thing
+  float jump = max(max(dl, dr), max(du, dd)) - d;
+  float edge = smoothstep(0.025, 0.07, jump / d);
+  // fold: the surface bends (second difference of depth), drawn lighter
+  float bend = abs(dl + dr - 2.0 * d) + abs(du + dd - 2.0 * d);
+  float fold = smoothstep(0.01, 0.025, bend / d) * 0.6;
+  float line = max(edge, fold);
+  // grass and rice mark themselves (alpha 0.25): painted, never inked
+  line *= step(0.5, texture2D(tColor, uv).a) * step(0.5, src.a);
+  // only the near world is inked; the background is pure paint
+  line *= 1.0 - smoothstep(28.0, 95.0, d);
+  vec3 ink = mix(col * vec3(0.26, 0.28, 0.38), uInk, 0.45);
+  gl_FragColor = vec4(mix(col, ink, line * uStrength), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+/** for foliage materials: marks their pixels so the ink leaves them as paint */
+export function noInk(sh: { fragmentShader: string }) {
+  sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  gl_FragColor.a = 0.25;");
+}
+
+export function inkPass(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, ink: string, strength: number) {
+  const depth = new THREE.DepthTexture(1, 1);
+  depth.type = THREE.UnsignedIntType;
+  const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, depthTexture: depth, type: THREE.HalfFloatType });
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: vert,
+    fragmentShader: frag,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      tColor: { value: rt.texture },
+      tDepth: { value: depth },
+      uTexel: { value: new THREE.Vector2(1, 1) },
+      uNear: { value: camera.near },
+      uFar: { value: camera.far },
+      uR: { value: 1 },
+      uInk: { value: new THREE.Color(ink) },
+      uStrength: { value: strength },
+    },
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false;
+  const screen = new THREE.Scene();
+  screen.add(quad);
+  const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const size = new THREE.Vector2();
+  return {
+    resize() {
+      renderer.getDrawingBufferSize(size);
+      rt.setSize(size.x, size.y);
+      mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
+      // about 1.5 css pixels of reach, whatever the screen density
+      mat.uniforms.uR.value = 1.5 * renderer.getPixelRatio();
+    },
+    render(scene: THREE.Scene) {
+      mat.uniforms.uNear.value = camera.near;
+      mat.uniforms.uFar.value = camera.far;
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(screen, flat);
+    },
+    dispose() {
+      rt.dispose();
+      depth.dispose();
+      mat.dispose();
+    },
+  };
+}

@@ -5,6 +5,7 @@
   bare. Further out the ground shader's painted rows take over.
 */
 import * as THREE from "three";
+import { noInk } from "./ink";
 import { seeded } from "./puff";
 import { RAMP, U } from "./toon";
 
@@ -119,6 +120,7 @@ function cards(spots: [number, number, number][], map: THREE.Texture, w: number,
   const geo = mergeTwo(a, b);
   const mat = new THREE.MeshToonMaterial({ map, gradientMap: RAMP, alphaTest: 0.5, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
+    noInk(sh);
     sh.uniforms.uTime = U.uTime;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uTime;")

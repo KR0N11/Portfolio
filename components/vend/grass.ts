@@ -3,6 +3,7 @@
   heads drawn on a canvas, cut out by alpha, swaying from the top in the wind.
 */
 import * as THREE from "three";
+import { noInk } from "./ink";
 import { seeded } from "./puff";
 import { toon, U } from "./toon";
 
@@ -67,6 +68,7 @@ export function grass(spots: { x0: number; x1: number; z0: number; z1: number; n
 
   const mat = toon("#ffffff", { map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
+    noInk(sh);
     sh.uniforms.uTime = U.uTime;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nuniform float uTime;")

@@ -12,6 +12,7 @@ import { currentLight, sunVector, type Light } from "./daylight";
 import { sky } from "./sky";
 import { U } from "./toon";
 import { GROUND_TINT, WATER, world } from "./world";
+import { inkPass } from "./ink";
 
 export type Pose = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; roll: number };
 
@@ -208,6 +209,10 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     (o as THREE.Mesh).material = mat;
   });
 
+  // the outlines are drawn over the finished picture, like ink over paint
+  const ink = inkPass(renderer, camera, light.lamp > 0 ? "#0B1024" : "#1F2B48", light.name === "night" ? 0.75 : 1);
+  renderer.info.autoReset = false;
+
   const engine: Engine = {
     renderer,
     scene,
@@ -225,6 +230,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     dispose: () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      ink.dispose();
       renderer.dispose();
     },
   };
@@ -235,6 +241,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    ink.resize();
   };
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
@@ -270,7 +277,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
       mat.uniforms.uSun.value.copy(sunView);
       mat.uniforms.uTime.value = t;
     }
-    renderer.render(scene, camera);
+    renderer.info.reset();
+    ink.render(scene);
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);

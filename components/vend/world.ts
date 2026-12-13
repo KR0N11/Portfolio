@@ -74,6 +74,8 @@ function ground() {
           // the verge is weeds, not lawn: darker clumps and lighter clover patches
           g *= 0.88 + 0.2 * n21(p * 2.3) * (1.0 - smoothstep(0.3, 0.8, fwidth(p.x * 2.3)));
           g = mix(g, g * vec3(1.12, 1.1, 0.92), step(0.72, n21(p * 0.9 + 3.1)) * 0.6);
+          // brush strokes along the verge
+          g *= 0.95 + 0.08 * smoothstep(0.5, 0.58, n21(vec2(p.x * 0.35, p.y * 2.6)));
           g = mix(g, g * vec3(0.86, 0.84, 0.72), worn * 0.5);
           if (paddy < 0.5) return g;
           float rowId = floor((p.y + 0.4) / 11.0);
@@ -92,6 +94,10 @@ function ground() {
           float aa = fwidth(along / 0.34);
           float row = step(0.55, fract(along / 0.34 + h * 3.0)) * (1.0 - smoothstep(0.25, 0.7, aa));
           rice = mix(rice, uRiceDeep * 0.92, row * (0.22 + 0.15 * h21(id + 3.0)));
+          // painted, not grown: broad horizontal brush bands across each field,
+          // two tones laid side by side the way a background painter fills a paddy
+          float stroke = n21(vec2(p.x * 0.09 + id.x * 3.1, p.y * 1.4));
+          rice *= 0.93 + 0.12 * smoothstep(0.48, 0.56, stroke);
           // wind running over the rice: long soft bands, the leaves turning their pale undersides up
           float wave = n21(vec2(p.x * 0.05 + uTime * 0.35, p.y * 0.12 + uTime * 0.08));
           rice = mix(rice, rice * vec3(1.18, 1.12, 0.9), smoothstep(0.55, 0.8, wave) * 0.55);
