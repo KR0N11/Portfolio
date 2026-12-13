@@ -141,7 +141,7 @@ export function weeds(zones: { x0: number; x1: number; z0: number; z1: number }[
   const bloom: [number, number, number][] = [];
   for (const zn of zones) {
     // tufts gather in clumps with plain lawn between, the way a verge grows back after mowing
-    const clumps = Math.max(1, Math.round((zn.x1 - zn.x0) * (zn.z1 - zn.z0) * 0.35));
+    const clumps = Math.max(1, Math.round((zn.x1 - zn.x0) * (zn.z1 - zn.z0) * 0.5));
     for (let k = 0; k < clumps; k++) {
       const cx = zn.x0 + r() * (zn.x1 - zn.x0), cz = zn.z0 + r() * (zn.z1 - zn.z0);
       const n = 4 + Math.floor(r() * 9);

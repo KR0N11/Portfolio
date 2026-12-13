@@ -69,6 +69,11 @@ function ground() {
           // the worn dirt where people step off the road to the machine
           vec2 wp = vec2(p.x + 0.1, p.y - 1.5);
           float worn = 1.0 - step(0.55, length(wp * vec2(0.55, 1.6)) + 0.25 * n21(p * 6.0));
+          // and where people stand waiting for the bus, and the short cut to it from the road
+          vec2 bp = p - vec2(-5.2, 6.0);
+          worn = max(worn, 1.0 - step(0.6, length(bp * vec2(0.7, 1.1)) + 0.3 * n21(p * 5.0)));
+          float cut = abs(p.x + 4.6 + (p.y - 4.2) * 0.25);
+          worn = max(worn, (1.0 - step(0.28 + 0.1 * n21(p * 4.0), cut)) * step(4.2, p.y) * step(p.y, 6.0));
           float paddy = step(p.y, -3.35) + step(9.0, p.y);
           vec3 g = uGrass * (0.8 + 0.26 * n21(p * 0.22) + 0.1 * n21(p * 0.9) + 0.04 * h21(floor(p * 3.0)));
           // the verge is weeds, not lawn: darker clumps and lighter clover patches
@@ -1019,6 +1024,8 @@ export function world() {
       { x0: 1.7, x1: 14, z0: -1.0, z1: 1.3 },
       { x0: -16, x1: 14, z0: -1.85, z1: -1.0 },
       { x0: -14, x1: 14, z0: 5.9, z1: 9.2 },
+      // inside the road's bend, the corner nobody mows
+      { x0: 6, x1: 18, z0: 4.8, z1: 12 },
     ], offRoad),
   );
   bake(fixed);

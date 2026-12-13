@@ -347,14 +347,22 @@ function sideTexture() {
 function weather(c: CanvasRenderingContext2D, w: number, h: number, seedStart: number) {
   let seed = seedStart;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 9; i++) {
-    const x = 30 + rnd() * (w - 60);
-    const len = 120 + rnd() * 360;
+  // a few streaks, bunched where water runs off a lip, each its own length,
+  // wide where it starts and thinning as it runs down
+  const starts = [w * (0.1 + rnd() * 0.1), w * (0.14 + rnd() * 0.12), w * (0.7 + rnd() * 0.15), w * (0.78 + rnd() * 0.1)];
+  for (const x of starts) {
+    const len = 90 + rnd() * 420;
+    const wid = 16 + rnd() * 22;
     const g = c.createLinearGradient(0, 0, 0, len);
-    g.addColorStop(0, "rgba(96,104,112,0.32)");
-    g.addColorStop(1, "rgba(96,104,112,0)");
+    g.addColorStop(0, "rgba(104,94,80,0.24)");
+    g.addColorStop(1, "rgba(104,94,80,0)");
     c.fillStyle = g;
-    c.fillRect(x, 0, 5 + rnd() * 7, len);
+    c.beginPath();
+    c.moveTo(x - wid / 2, 0);
+    c.lineTo(x + wid / 2, 0);
+    c.quadraticCurveTo(x + wid * 0.2, len * 0.6, x + (rnd() - 0.5) * 6, len);
+    c.quadraticCurveTo(x - wid * 0.3, len * 0.5, x - wid / 2, 0);
+    c.fill();
   }
   // scraped paint at handlebar height
   c.fillStyle = "rgba(236,236,228,0.85)";
