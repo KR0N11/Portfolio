@@ -262,11 +262,10 @@ function LabelBand({ it }: { it: Item }) {
       const src = drawLabel(it);
       const c = ref.current;
       if (!c) return;
-      // the front half of the wrap, which is the part a person sees
-      const w = LW * 0.5;
-      c.width = w;
+      // the whole wrap, unrolled flat: the same print that is on the can
+      c.width = LW;
       c.height = LH;
-      c.getContext("2d")!.drawImage(src, LW * 0.25, 0, w, LH, 0, 0, w, LH);
+      c.getContext("2d")!.drawImage(src, 0, 0);
     });
   }, [it]);
   return <canvas ref={ref} className={s.band} style={{ background: it.base }} aria-hidden="true" />;

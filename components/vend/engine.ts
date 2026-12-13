@@ -170,7 +170,7 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
         blending: THREE.AdditiveBlending,
         polygonOffset: true,
         polygonOffsetFactor: -4,
-        uniforms: { uCol: { value: new THREE.Color("#FFF6EA") } },
+        uniforms: { uCol: { value: new THREE.Color("#DCE6FA") } },
         vertexShader: `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `
           uniform vec3 uCol;
@@ -180,11 +180,10 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<Engine> {
             return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
           void main() {
             // spreads wider as it leaves the window
-            vec2 q = vec2(vP.x / (0.55 + vP.y * 0.4), vP.y / 2.1);
-            float r = length(q) + (n(vP * 3.0) - 0.5) * 0.18;
-            float a = 1.0 - smoothstep(0.15, 1.0, r);
-            a = floor(a * 4.0 + 0.5) / 4.0;
-            gl_FragColor = vec4(uCol * a * 0.24, 1.0);
+            vec2 q = vec2(vP.x / (0.75 + vP.y * 0.35), vP.y / 1.7);
+            float r = length(q) + (n(vP * 2.0) - 0.5) * 0.08;
+            float a = pow(1.0 - smoothstep(0.0, 1.0, r), 1.6);
+            gl_FragColor = vec4(uCol * a * 0.3, 1.0);
           }`,
       });
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.2).translate(0, 1.6, 0), poolMat);
