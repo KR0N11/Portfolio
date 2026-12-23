@@ -14,8 +14,8 @@ vec4 printed(vec2 e,float spin,vec3 shell,vec3 tab,vec3 foil){
   if(abs(x)>=1.||k>1.5) return vec4((k>1.5?c:lid)*q.a,q.a);
   float th=asin(x),wob=(n(vec2(e.y*.011,x*3.))-.5)*.05; vec2 uv=vec2(.5+(th+spin)*429./1348.,v); vec4 a=texture2D(${art},uv); float cover=a.a; vec3 ink=a.rgb/max(a.a,.02);
   float edge=abs(texture2D(${art},uv+vec2(.0022,.0022)).a-cover);
-  vec3 m,p; {float st=n(vec2(e.x*.012,e.y*.8))*.6+n(vec2(e.x*.05,e.y*2.3))*.4;m=vec3(.985,.992,1.)*bare(x+wob)*(.93+.12*st)*mix(vec3(1.),tint,.75);p=ink*lit(x+wob*.7)*mix(vec3(1.),tint,.30)+.05*S(-.67,-.62,x+wob)*S(-.40,-.44,x+wob);}
-  if(k<1.){float r=S(.06,.92,g),j=1.-S(.80,1.,k);m=mix(m,c*1.04,j);p=mix(p,ink*mix(.42,1.2,r)+.30*S(.80,.97,g)*tint,j);}   // the shoulder keeps its painted light and melts into the wall
+  vec3 m,p; {float st=n(vec2(e.x*.012,e.y*.8))*.6+n(vec2(e.x*.05,e.y*2.3))*.4;m=vec3(.985,.992,1.)*bare(x+wob)*(.93+.12*st)*mix(vec3(1.),tint,.35);p=ink*lit(x+wob*.7)*mix(vec3(1.),tint,.30)+.05*S(-.67,-.62,x+wob)*S(-.40,-.44,x+wob);}
+  if(k<1.){float r=S(.06,.92,g),j=1.-S(.80,1.,k);m=mix(m,mix(vec3(g),c,.45)*1.04,j);p=mix(p,ink*mix(.42,1.2,r)+.30*S(.80,.97,g)*mix(vec3(1.),tint,.3),j);}   // the shoulder keeps its painted light and melts into the wall
   vec3 o=mix(m*foil,p,cover); o*=1.-.22*S(.1,.6,edge)*S(.02,.1,k); o*=1.-.45*S(.96,1.,abs(x)); o*=1.-.28*S(1330.,1541.,e.y-55.*cs);
   o=mix(lid*(1.-.35*S(-.09,0.,k)),o,S(-.012,.012,k)); return vec4(min(o,1.)*q.a,q.a); }`;
 exports.PRINT = PRINT;
