@@ -15,7 +15,6 @@ for f in sorted(os.listdir(SRC)):
     x = min(max(cx * W - s / 2, 0), W - s); y = min(max(cy * H - s / 2, 0), H - s); a = np.asarray(im.crop((int(x), int(y), int(x + s), int(y + s))).resize((1100, 1100), Image.LANCZOS), float)
     if dy: d = int(1100 * dy); a = np.concatenate([np.repeat(a[4:5], d, 0), a[:1100 - d]])
     if n == 'mactype': t = np.asarray(Image.fromarray(np.uint8(a)).resize((704, 1100), Image.LANCZOS), float); a = np.pad(t, ((0, 0), (198, 198), (0, 0)), 'symmetric')   # all seven keys on the front
-    if n == 'vffice': a = np.asarray(Image.fromarray(np.uint8(a)).resize((814, 814), Image.LANCZOS), float); [a := np.pad(a, ((143, 0), (0, 0), (0, 0)), 'symmetric') for _ in 'ab']; a = np.pad(a, ((0, 0), (208, 78), (0, 0)), 'symmetric')   # the whole door and its light on the front
     R, G, B = a[..., 0], a[..., 1], a[..., 2]; m = step(*((16, 46) if n in TIGHT else (42, 92)), np.minimum(R, B) - G) * step(.50, .62, B / np.maximum(R, 1))
     ink = np.clip((a - m[..., None] * np.array([240, 20, 230.])) / np.maximum(1 - m[..., None], .02), 0, 255); v = np.clip(R / 245, 0, 1)
     dark = m * np.clip((.97 - v) * 1.15, 0, .8); al = (1 - m) + dark; c = (ink * (1 - m)[..., None] + np.array([22, 28, 46.]) * dark[..., None]) / np.maximum(al, .001)[..., None]
