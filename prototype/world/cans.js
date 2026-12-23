@@ -4,7 +4,8 @@
 const BC = '"Barlow Condensed"', DG = '"Dela Gothic One"', RD = '"M PLUS Rounded 1c"', SIDE = 1348, U = SIDE / 600;
 const rnd = (i) => { const a = Math.sin((i + 1) * 91.7) * 9631.7; return a - Math.floor(a); };
 // one word, every letter fitted to its own box: x y = left end of the foot line, w = whole width, h = letter height (h2 at the far end), rot, lean, deep = [dx, dy, colour] block side
-function word(c, s, o) {
+let small = false; const BIGGER = ["SISYPHUS", "PHOTOS", "TRAVEL", "GAMES"];   // drawn for the shelf: these names need a little more size there
+function word(c, s, o) { if (small && BIGGER.includes(s)) o = { ...o, x: o.x - o.w * .03, w: o.w * 1.06, h: o.h * 1.18, h2: o.h2 && o.h2 * 1.12 };
   const pad = 60, cv = Object.assign(document.createElement("canvas"), { width: SIDE, height: SIDE }), q = cv.getContext("2d"), font = `${o.weight || 700} 200px ${o.face || BC}`; q.font = font;
   const L = [...s].map((ch) => { const m = q.measureText(ch); return { ch, l: m.actualBoundingBoxLeft, w: m.actualBoundingBoxRight + m.actualBoundingBoxLeft, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent }; }), cap = q.measureText(o.cap || "H").actualBoundingBoxAscent, gap = 200 * (o.gap ?? .045);
   const grow = (o.h2 || o.h) / o.h, sum = L.reduce((a, g, i) => a + (g.w + gap) * (1 + (grow - 1) * i / Math.max(1, L.length - 1)), -gap), kx = o.w / sum;
@@ -34,8 +35,8 @@ const CANS = {
   recap: { tab: "#e2513a", set(c) { word(c, "Re:Cap", { x: 126, y: 508, w: 348, h: 150, rot: -.06, col: "#1e2433", weight: 700, cap: "R" }); } },
   mactype: { tab: "#ff6b4a", set(c) { [["m", 164, 149], ["a", 294, 149], ["c", 424, 149], ["t", 108, 382], ["y", 234, 382], ["p", 360, 382], ["e", 492, 382]].forEach(([s, x, y]) => { c.font = `800 118px ${RD}`; c.textAlign = "center"; c.fillStyle = s === "t" ? CREAM : "#174f36"; c.fillText(s, x, y + (/[yp]/.test(s) ? 22 : 36)); }); } },
   genetec: { shell: "#3b5a90", tab: "#e9eef4", set(c, L) { up(c, L.genetec, 452, 300, 344); } },
-  vffice: { shell: "#46566a", tab: "#a5d63f", set(c, L) { flat(c, L.vfficeWord, 318, 306, 232); } },
-  paultech: { shell: "#9c3a3c", tab: "#f3e6d2", set(c, L) { up(c, L.paultech, 300, 300, 226); } },
+  vffice: { shell: "#46566a", tab: "#a5d63f", set(c, L) { flat(c, L.vfficeWord, 318, 306, 196); } },
+  paultech: { shell: "#9c3a3c", tab: "#f3e6d2", set(c, L) { up(c, L.paultech, 420, 300, 306); } },
   school: { shell: "#f1e9d8", tab: "#d99a3e", set(c) { word(c, "SCHOOL", { x: 146, y: 252, w: 308, h: 108, col: "#17463c" }); } },
   photography: { foil: "#ffe3b8", shell: "#f1e9d8", tab: "#7a2e4d", set(c) { word(c, "PHOTOS", { x: 130, y: 580, w: 340, h: 118, col: "#fff0cf", deep: [7, 9, "#4b1f45"], gap: .06 }); } },
   travel: { shell: "#f1e9d8", tab: "#2b6fd6", set(c) { word(c, "TRAVEL", { x: 136, y: 338, w: 328, h: 106, col: CREAM }); } },
@@ -43,7 +44,7 @@ const CANS = {
   anime: { shell: "#f1e9d8", tab: "#d92b62", set(c) { word(c, "MANGA", { x: 126, y: 590, w: 368, h: 84, h2: 150, rot: -.2, lean: -.12, col: "#ee3a6a", face: DG, weight: 400, gap: .03 }); } },
 };
 // wide = how much the shelf squeezes this can sideways against its height; the picture is drawn the other way round so nothing on it looks stretched
-function canFace(id, art, logos, wide = 1) { const cv = Object.assign(document.createElement("canvas"), { width: SIDE, height: SIDE }), c = cv.getContext("2d"), src = Object.assign(document.createElement("canvas"), { width: SIDE, height: SIDE }), q = src.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(art, 0, 0, SIDE, SIDE); q.setTransform(U, 0, 0, U, 0, 0); CANS[id].set(q, logos, art);
+function canFace(id, art, logos, wide = 1, shelf = false) { const cv = Object.assign(document.createElement("canvas"), { width: SIDE, height: SIDE }), c = cv.getContext("2d"), src = Object.assign(document.createElement("canvas"), { width: SIDE, height: SIDE }), q = src.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(art, 0, 0, SIDE, SIDE); q.setTransform(U, 0, 0, U, 0, 0); small = shelf; CANS[id].set(q, logos, art); small = false;
   const sx = wide < 1 ? wide ** -.5 : 1, sy = wide > 1 ? wide : 1; c.translate(SIDE / 2, SIDE * .93); c.scale(sx, sy); c.translate(-SIDE / 2, -SIDE * .93); c.drawImage(src, 0, 0); return cv; }
 const hex = (s) => s ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255) : [1, 1, 1], lid = (id) => [hex(CANS[id].shell), hex(CANS[id].tab), hex(CANS[id].foil)];
 Object.assign(exports, { canFace, lid, CANS, SIDE });
