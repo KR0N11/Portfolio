@@ -160,7 +160,7 @@ const SIDES = {
   photography: [(k, A) => { k.pic(A.camera, 40, 640, -SAFE, 564, .22); k.heads(["Small camera,", "always in the bag."], 820, W, 150); },
     (k, A) => { k.pic(A.stairs, 40, 760, -SAFE, 564, .55); k.heads(["That light", "right before sunset."], 910, P, 130); }],
   travel: [(k, A) => { k.pic(A.fuji, 40, 660, -SAFE, 564, .6); k.fit("Japan, mostly.", 830, W, 170); k.para("Fuji, over a field of blue flowers.", 910, 48, C); },
-    (k, A) => { k.pic(A.stairs, 40, 560, -SAFE, 564, .75); k.heads(["Every trip gets", "photographed", "and vlogged."], 740, P, 150); }],
+    (k, A) => { k.fit("Every trip", 250, W, 210); k.fit("gets photographed", 400, P, 150); k.fit("and vlogged.", 600, W, 190); }],
   games: [(k) => { const c = k.c, y = TOP + FILM.games.h; g = [[190, 96], [250, 96], [280, 134], [220, 206], [160, 134]]; c.save(); c.translate(0, -62); c.fillStyle = "#1fa866"; c.beginPath(); g.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.fill(); c.fillStyle = "#7fe3ac"; c.beginPath(); c.moveTo(190, 96); c.lineTo(202, 134); c.lineTo(160, 134); c.fill(); c.fillStyle = "#49c988"; c.fillRect(202, 98, 38, 36); k.t("GAMES", -SAFE, 230, 190, W, { big: 1 }); c.restore(); k.fit("Emerald on Siege,", y + 130, P, 130); k.para("'cause all I see is green, babyyy.", y + 210, 50, W); },
     (k, A) => { const im = A.siege, c = k.c; c.drawImage(im, im.width * .3, 0, im.height * .72, im.height, -SAFE, 40, 564, 784); c.globalCompositeOperation = "multiply"; c.fillStyle = "#5cf0a0"; c.fillRect(-SAFE, 40, 564, 784); c.globalCompositeOperation = "source-over"; k.heads(["Rainbow Six Siege"], 930, W); }],
   anime: [(k, A) => { k.pic(A.jjk, 40, 564); k.fit("Manga & Anime", 752, W, 170); k.t("A special grade larper.", -SAFE, 832, 46, P); },
