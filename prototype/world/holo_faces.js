@@ -2,7 +2,7 @@
    x = -337..337 (0 is the middle of a side), y = 0..1130; words stay inside +-SAFE and above 1040. Each side is a function (k, art, t): t = seconds since it
    turned to face you, so its picture can play once and then hold. LAST[id][side] = how long that takes. Real data comes from holo/runs.js.
    Does not know how the can moves (holo.js). */
-const { works, profile } = require("content"), { RUNS } = require("runs"), { closeUp, drift, GL5 } = require("strips");
+const { works, profile } = require("content"), { RUNS } = require("runs"), { closeUp, drift, slide, GL5 } = require("strips");
 const SW = 674, SH = 1130, SAFE = 282, W = "#f8fbff", R = "#ff6243", G = "#7cf0a4", TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, rnd = (n) => { const a = Math.sin(n * 127.1) * 43758.5; return a - Math.floor(a); };
 // words, accent, dim line; then glass, left light, right light
@@ -41,7 +41,7 @@ const FW = 770, TOP = 214, FILM = {
   pixelring: { crop: [0, .05, 1], pan: (t) => { const z = closeUp(t); return [0, .05 + .39 * z, 1 - .55 * z]; }, shape: 16 / 13, h: 436, from: 1.9, to: 9.4, say: ["I killed a node.", "The drawing kept going."], plain: "Five simulated nodes run a database I wrote from Amazon's Dynamo paper." },
   archlens: { crop: [.02, .15, .6], pan: drift, rate: 1.35, shape: 1.6, h: 470, from: 1.7, to: 11, say: ["It draws a C# repo", "as a map."], plain: "Paste a repo and see what calls what." },
   waypoint: { crop: [.3, .1, .56], shape: 1.6, h: 470, from: 7.6, to: 13.4, say: ["A Montréal map,", "with no map API."], plain: "I wrote the drawing, the search and the routing." },
-  sentinel: { crop: [0, .035, .5], shape: 1.6, h: 432, from: 3.3, to: 7, say: ["It ranks likely causes,", "then asks for approval."], plain: "An on-call helper. In this clip I had said yes ahead of time." },
+  sentinel: { crop: [0, 0, .95], pan: (t) => { const z = slide(1.6, 2.8, t); return [0, .4 * z, .95 - .25 * z]; }, shape: 1.6, h: 470, from: .85, to: 8.3, say: ["It found the cause,", "then asked me first."], plain: "An on-call helper. It can't run a fix until a person types yes." },
   sisyphus: { crop: [0, .07, .8], shape: 1280 / 600, h: 416, from: 8, to: 21, say: ["Mario in 23.44 s,", "learned from zero."], plain: "Its best World 1-1 run. It can't do it every time." },
   loom: { crop: [.01, .28, .5], shape: 1.6, h: 432, from: 6.6, to: 11.4, say: ["If a number fails its", "check, the page says so."], plain: "Ask public tables a question in English. The full run with a live AI is still to come." },
   recap: { crop: [.47, .06, .36], shape: 1.6, h: 470, from: 10.2, to: 15, say: ["It caught what the", "release notes left out."], plain: "httpx 0.26.0 renamed a flag. The official notes don't say so." },
@@ -65,7 +65,7 @@ const NAME = {
 const tiltPic = (k, im, f, y0) => { const [x, y, cw] = f.crop; k.c.drawImage(im, x * im.width, y * im.height, cw * im.width, cw * im.width * f.h / FW, -FW / 2, y0, FW, f.h); };
 // the order the best project pages share: the name, one big picture, one claim, one plain sentence, and the facts small at the foot
 const show = (id) => (k) => { const w = work(id), f = FILM[id], y = TOP + f.h; k.c.save(); k.c.translate(0, id === "sisyphus" ? -34 : -62); NAME[id](k); k.c.restore(); const e = k.heads(f.say, y + 98, P, 116); k.para(f.plain, e + 58, 38, W, 984); k.one(w.kind, 1046, 34, C); };
-const repo = (id, pic) => Object.assign((k, A, t) => { pic(k, t); const w = work(id), y = 806; k.t("Open the code", -SAFE, y + 60, 66, P); k.line([[-SAFE, y + 80], [-SAFE + 470, y + 80]], 6, P); k.para(w.stack.slice(0, 4).join(", "), y + 150, 36, C); }, { flat: (k, A, t) => pic(k, t) });
+const repo = (id, pic) => Object.assign((k, A, t) => { pic(k, t); const w = work(id), y = 806; k.para(w.stack.slice(0, 4).join(", "), y + 150, 36, C); }, { flat: (k, A, t) => pic(k, t) });
 const role = (id, w, pic) => (k, A, t) => { const y = k.logo(A[id], 80, w); k.one(job(id).title, y + 80, 46, P); k.c.save(); k.c.translate(0, y + 110); pic(k, t, y); k.c.restore(); };
 
 /* ---- moving pictures ---- */
@@ -167,4 +167,4 @@ function moment(id, i, t, pics, memo, draw) { fx ??= front.getContext("2d"); fk 
 const words = (id) => { const w = work(id), j = job(id), h = hobby(id), f = FILM[id]; return w ? `${w.name}. ${w.kind}. ${f.say.join(" ")} ${f.plain} ${w.what.join(" ")} Built with ${w.stack.join(", ")}.` : j ? `${j.name}. ${j.title}. ${j.body}` : h ? `${h.name}. ${[h.body, h.line, h.list?.join(", ")].filter(Boolean).join(" ")}` : "School. Computer Science at Concordia University and LaSalle College."; };
 // for toys.js
 Object.assign(exports, { pen, ready, FILM, SIDES, RUNS, W, R, G, SAFE, job, race, kind: (id) => work(id)?.kind, title: (id) => work(id)?.name ?? hobby(id)?.name ?? "School", ringKit: { RC, RR, onRing, NODE, HUE, ticks, node }, netKit: { NET, WIRES } });
-Object.assign(exports, { wrap, moment, words, sides, last, film, glass: (id) => LOOK[id].slice(2), href: (id) => work(id)?.repo ?? null, SW, SH, SAFE });
+Object.assign(exports, { wrap, moment, words, sides, last, film, glass: (id) => LOOK[id].slice(2), SW, SH, SAFE });

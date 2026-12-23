@@ -54,7 +54,7 @@ function reelStage(cv, tin, paper) {
       for (let j = 0; j < J; j++) { if (j) put(0, j / J); for (let i = 0; i <= N; i++) { put(i, j / J); put(i, (j + 1) / J); } if (j < J - 1) put(N, (j + 1) / J); }
       gl.uniform1f(U("mode"), 2); gl.uniform1i(U("ink"), 1); gl.bufferData(gl.ARRAY_BUFFER, sheet.subarray(0, n), gl.DYNAMIC_DRAW); gl.enable(gl.CULL_FACE); for (const f of [gl.FRONT, gl.BACK]) { gl.cullFace(f); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n / 8); } gl.disable(gl.CULL_FACE); }   // its outside first, then the side with the writing
     const at2 = (u, v) => P(...at(Math.round(clamp((u - (len - F)) / F) * N), v)), spot = (b) => [[0, 1], [2, 1], [0, 3], [2, 3]].map(([i, j]) => at2(b[i] * len, b[j]));
-    return { P, at, N, full, link: box.link && spot(box.link), seal: box.seal && spot(box.seal) }; }
+    return { P, at, N, full, seal: box.seal && spot(box.seal) }; }
   return { start, wear, face, under, print, draw, tin: (img) => tex(0, img), tone: (t) => gl.uniform3fv(U("tone"), t) };
 }
 const sheetLen = (id, tall) => (tall ? DESIGNS[id].tall : DESIGNS[id].wide).len;
