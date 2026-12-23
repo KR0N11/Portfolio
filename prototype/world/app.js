@@ -189,18 +189,18 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
 
   /* ---------- the way in ---------- */
   // One film in five shots, as a pure function of time: down past the rooftops; something dark passes close; the power is out; the machine's tube catches; its light runs down the road over the name; you walk in and the street comes back.
-  const LONG = 5500, walkE = (k) => 1 - (1 - k ** 1.6) ** 2.6, span = (ms, a, b) => clamp((ms - a) / (b - a)), TUBE = [[0, 0], [2200, 1], [2290, .3], [2420, 1]], SIGN = [[0, .34], [4500, 1], [4560, .45], [4680, 1]], at = (list, ms) => list.findLast((q) => ms >= q[0])[1];
+  const LONG = 5050, walkE = (k) => 1 - (1 - k ** 1.6) ** 2.6, span = (ms, a, b) => clamp((ms - a) / (b - a)), TUBE = [[0, 0], [2200, 1], [2290, .3], [2420, 1]], SIGN = [[0, .34], [4050, 1], [4110, .45], [4230, 1]], at = (list, ms) => list.findLast((q) => ms >= q[0])[1];
   const pass = $("#pass"), shine = (el, v) => { const f = v > .985 ? "" : `brightness(${Math.round(v * 25) / 25})`; if (el.style.filter !== f) el.style.filter = f; };
   function opening(ms) {
     const w = innerWidth, h = innerHeight, phone = w < h, dark = world !== "day", up = ms < 1500;
     if (up !== aerial) { aerial = up; alive.above(up ? world : null); for (const id of ["#near", "#road", "#shade"]) $(id).style.visibility = up ? "hidden" : ""; }
     if (up) { const S = phone ? Math.max(.36, h / 2345) : Math.max(.56, w / 2571), k = (ms / 1500) ** 2; cam = { x: phone ? mix(1960, 1500, k) : 1364, s: S, hy: mix(2828, phone ? 1768 : 1568, k) * S, mach: 0 }; }
-    else { const k = .035 * span(ms, 1500, 3400); cam = lerpCam(cams().road, cams().front, k + (1 - k) * walkE(span(ms, 3400, LONG))); if (ms > 3400) cam.hy += Math.sin(span(ms, 3400, LONG) * Math.PI * 4) * h * .003 * Math.sin(span(ms, 3400, LONG) * Math.PI); }
+    else { const k = .035 * span(ms, 1500, 2950); cam = lerpCam(cams().road, cams().front, k + (1 - k) * walkE(span(ms, 2950, LONG))); if (ms > 2950) cam.hy += Math.sin(span(ms, 2950, LONG) * Math.PI * 4) * h * .003 * Math.sin(span(ms, 2950, LONG) * Math.PI); }
     pass.hidden = ms < 1000 || ms > 2000; pass.style.transform = `translateY(${mix(1, world === "cyber" ? -1.9 : -3.2, span(ms, 1000, 2000)) * h}px)`; pass.style.height = world === "cyber" ? "190%" : "330%";
-    const back = span(ms, dark ? 3550 : 2200, dark ? 5050 : 4300); alive.power(up || back >= 1 ? 1e4 : back ? mix(250, dark ? 2500 : 3700, back) : 0);
-    awake = dark ? at(TUBE, ms) : 1; reach = span(ms, 2400, 3300) ** 1.4; const v = `${(1 - awake) * .86}`; if ($("#dark").style.opacity !== v) $("#dark").style.opacity = v;
+    const back = span(ms, dark ? 3100 : 2100, dark ? 4650 : 3900); alive.power(up || back >= 1 ? 1e4 : back ? mix(250, dark ? 2500 : 3700, back) : 0);
+    awake = dark ? at(TUBE, ms) : 1; reach = span(ms, 2350, 3100) ** 1.4; const v = `${(1 - awake) * .86}`; if ($("#dark").style.opacity !== v) $("#dark").style.opacity = v;
     shine($("#near"), dark ? (awake < .3 ? .4 : mix(.66 + .14 * awake, 1, back)) : mix(.8, 1, back)); shine($("#sign"), dark ? at(SIGN, ms) : 1);
-    const n = Math.floor((ms - 4650) / 45); ITEMS.forEach((it, i) => btn[it.slug].lamp.classList.toggle("on", ms < LONG && i === n)); $("#count").textContent = ms < LONG && n >= 0 && n < 16 ? String(n + 1).padStart(2, "0") : ""; place();
+    const n = Math.floor((ms - 4200) / 45); ITEMS.forEach((it, i) => btn[it.slug].lamp.classList.toggle("on", ms < LONG && i === n)); $("#count").textContent = ms < LONG && n >= 0 && n < 16 ? String(n + 1).padStart(2, "0") : ""; place();
   }
   cam = cams().front; place();
   window.TEST = { print: (id, w = 330) => { mini.wear(heldFace(id), lid(id), skins[id]); mini.start(w, w * 1.77, 1); mini.draw({ cx: w / 2, cy: 815 * w / 924, k: w / 924, rot: 0 }); return shelfCv.toDataURL(); }, set: (id, side = 0, t) => { cur = id; cam = cams().read; place(); if (world === "cyber") { holo.show(id, tins.cyber, heldFace(id), lid(id), skins[id]); holo.land(id); holo.at(side, t); st = "read"; $("#back").hidden = false; return; } dressCan(id); settle(); }, part: (id, k) => { cur = id; cam = cams().read; place(); dressCan(id); st = "opening"; unroll(k); }, state: () => st, holo, live: () => alive?.live(), world: (w) => dress(w).then(place), over: (a) => air.getContext("2d"), walk: (k) => { cur = null; opening(k * LONG); } };
@@ -209,7 +209,7 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
   let seen = false; try { seen = sessionStorage.walked === "1" && !Q.has("intro"); sessionStorage.walked = "1"; } catch {}
   if ((reduce || seen || !alive) && !Q.has("hold")) { show(); return arrive(); }
   await Promise.all([load(ART.worlds[world].tall).then(alive.hang), Object.assign(pass, { src: ART.near[world === "cyber" ? "city" : "country"] }).decode().catch(() => {})]);
-  for (const ms of [1600, 4500, 0]) { opening(ms); alive.draw(cam, 0); }   // every picture is on the graphics card before the film starts
+  for (const ms of [1600, 4100, 0]) { opening(ms); alive.draw(cam, 0); }   // every picture is on the graphics card before the film starts
   lag = (((1500 - 2600 - performance.now() / 1000 * 330) % 10500) + 10500) % 10500 / 330; show(); if (Q.has("hold")) return;
   let skip; const skipped = new Promise((r) => (skip = r)), ways = ["pointerdown", "keydown", "wheel"]; for (const e of ways) addEventListener(e, skip);
   const cut = await Promise.race([run(LONG, (k) => opening(k * LONG)).then(() => false), skipped.then(() => true)]); for (const e of ways) removeEventListener(e, skip); anim = null; if (!cut) return arrive();
