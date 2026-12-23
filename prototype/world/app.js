@@ -143,7 +143,7 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
     holo.hide(); const c = btn[id].firstChild; c.style.opacity = ""; if (!reduce) c.animate([{ clipPath: "inset(100% -10% 0 -10%)", filter: "brightness(2)" }, { clipPath: "inset(0 -10% 0 -10%)", filter: "none" }], { duration: 420, easing: "ease-out" }); back(id);   // the next one fills its place on the shelf
   }
   async function pick(id) {
-    if (st !== "front") return; if (world === "cyber") return vend(id);
+    if (st === "scene") queued = id; if (st !== "front") return; if (world === "cyber") return vend(id);
     st = "drop"; const it = ITEMS.find((i) => i.slug === id), b0 = btn[id], cv = b0.firstChild, tc = $("#trayCan");
     // the cans in the window are samples and never move. The button sinks and blinks, the machine thinks, then a can lands in the tray
     const lamp = b0.lamp.classList, wait = (ms) => run(ms, () => {}), thud = (ms) => { $("#stage").classList.add("thud"); setTimeout(() => $("#stage").classList.remove("thud"), ms); };
@@ -167,7 +167,8 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
     if (reduce) { cam = b; place(); S.gone = 1; S.pull = 0; reelV.pause(); return back(id); }
     await run(1480, (k) => { const ms = k * 1480; unroll(1 - clamp(ms / 640) ** .8); S.squash = 0; S.sink = clamp((ms - 470) / 700) ** 2; if (ms > 1220) S.gone = 1; cam = lerpCam(a, b, io(clamp((ms - 540) / 940))); place(); });
     reelV.pause(); back(id); }
-  const go = async (w) => { if (w === world || st !== "front") return; $("#fade").classList.add("on"); await new Promise((r) => setTimeout(r, reduce ? 0 : 230)); await dress(w); place(); try { localStorage.scene = w; } catch {} $("#fade").classList.remove("on"); };
+  let queued = null;   // a can pressed while the scene is changing waits for the new scene
+  const go = async (w) => { if (w === world || st !== "front") return; st = "scene"; $("#fade").classList.add("on"); await new Promise((r) => setTimeout(r, reduce ? 0 : 230)); await dress(w); place(); try { localStorage.scene = w; } catch {} $("#fade").classList.remove("on"); st = "front"; const q = queued; queued = null; if (q) pick(q); };
   for (const b of document.querySelectorAll("#worlds button")) b.onclick = () => { b.classList.add("in"); setTimeout(() => b.classList.remove("in"), 160); go(b.dataset.w === world ? names[(names.indexOf(world) + 1) % names.length] : b.dataset.w); }; /* three plain service buttons on the machine; every press changes something */ addEventListener("keydown", (e) => { if (st === "front" && names[e.key - 1]) go(names[e.key - 1]); });
   // small life in the air: two birds at noon, fireflies late, thin rain in the city
   const air = $("#air"), ax = air.getContext("2d"), aloft = $("#aloft"), bx = aloft.getContext("2d");
