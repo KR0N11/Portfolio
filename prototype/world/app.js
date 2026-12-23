@@ -114,7 +114,7 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
     const ground = o.cy; if (S.sink) { o.cy -= S.sink * innerHeight * 1.3; o.rot = .1 * Math.min(1, S.sink * 5); } const r = stage.draw(o); if (!o.gone) shadow(S.sink ? { ...o, cy: ground, rot: 0, a: Math.max(0, 1 - S.sink * 4) } : o, r); else if (!shadow.off) { shadow.off = 1; const c = $("#shade"); c.getContext("2d").clearRect(0, 0, c.width, c.height); } for (const [a, box] of [[$("#stamp"), r.seal]]) { a.hidden = st !== "read" || !r.at || !box || (a.id === "stamp" && S.stamp > 0); if (a.hidden) continue; const X = box.map((q) => q[0]), Y = box.map((q) => q[1]); a.style.cssText = `left:${Math.min(...X)}px;top:${Math.min(...Y)}px;width:${Math.max(...X) - Math.min(...X)}px;height:${Math.max(...Y) - Math.min(...Y)}px`; }
   }
   // the can you hold, dressed for the paper
-  const dressCan = (id) => { cur = id; stage.wear(heldFace(id), lid(id)); stage.under(id, ITEMS.find((i) => i.slug === id).name, tall(), ITEMS.find((i) => i.slug === id).base); shadow.off = 0; Object.assign(S, { gone: 0, sink: 0, off: 0, turn: 0, open: 0, pull: 0, loose: 0, lean: 0, at: 0, stamp: approved.has(id) ? 1 : 0 }); roll(id); };
+  const dressCan = (id) => { cur = id; stage.wear(heldFace(id), lid(id), skins[id]); stage.under(id, ITEMS.find((i) => i.slug === id).name, tall(), ITEMS.find((i) => i.slug === id).base); shadow.off = 0; Object.assign(S, { gone: 0, sink: 0, off: 0, turn: 0, open: 0, pull: 0, loose: 0, lean: 0, at: 0, stamp: approved.has(id) ? 1 : 0 }); roll(id); };
 
 
 
@@ -128,7 +128,7 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
   async function vend(id) {
     st = "drop"; const it = ITEMS.find((i) => i.slug === id), lamp = btn[id].lamp.classList, wait = (ms) => run(ms, () => {}), floor = 1068;
     lamp.add("down"); await wait(80); lamp.remove("down"); lamp.add("on"); await wait(70); lamp.remove("on"); await wait(60); lamp.add("on");
-    holo.show(id, tins.cyber, heldFace(id), lid(id)); cur = id; holo.fly(lying(1240, 940, -2)); $("#tray").classList.add("lit"); $("#back").hidden = true; btn[id].firstChild.style.opacity = 0;   // its place on the shelf is empty until it comes back
+    holo.show(id, tins.cyber, heldFace(id), lid(id), skins[id]); cur = id; holo.fly(lying(1240, 940, -2)); $("#tray").classList.add("lit"); $("#back").hidden = true; btn[id].firstChild.style.opacity = 0;   // its place on the shelf is empty until it comes back
     await run(260, (k) => holo.fly(lying(1236 + 22 * k, mix(925, floor, k * k), -2.2 + .5 * k))); thud(170);                                    // falls
     await run(240, (k) => holo.fly(lying(1258 + 34 * k, floor - 30 * Math.sin(k * Math.PI), -1.7 + .8 * k))); thud(70); await run(130, (k) => holo.fly(lying(1292 + 12 * k, floor - 8 * Math.sin(k * Math.PI), -.9 + .2 * k)));                                // one bounce
     await run(240, (k) => holo.fly(lying(1304 + 28 * out(k), floor, -.7 + .7 * out(k))));                                                    // rolls to the middle
@@ -202,7 +202,7 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
     const n = Math.floor((ms - 5500) / 45); ITEMS.forEach((it, i) => btn[it.slug].lamp.classList.toggle("on", ms < LONG && i === n)); $("#count").textContent = ms < LONG && n >= 0 && n < 16 ? String(n + 1).padStart(2, "0") : ""; place();
   }
   cam = cams().front; place();
-  window.TEST = { print: (id, w = 330) => { mini.wear(heldFace(id), lid(id)); mini.start(w, w * 1.77, 1); mini.draw({ cx: w / 2, cy: 815 * w / 924, k: w / 924, rot: 0 }); return shelfCv.toDataURL(); }, set: (id, side = 0, t) => { cur = id; cam = cams().read; place(); if (world === "cyber") { holo.show(id, tins.cyber, heldFace(id), lid(id)); holo.land(id); holo.at(side, t); st = "read"; $("#back").hidden = false; return; } dressCan(id); settle(); }, part: (id, k) => { cur = id; cam = cams().read; place(); dressCan(id); st = "opening"; unroll(k); }, state: () => st, holo, live: () => alive?.live(), world: (w) => dress(w).then(place), over: (a) => air.getContext("2d"), walk: (k) => { cur = null; opening(k * LONG); } };
+  window.TEST = { print: (id, w = 330) => { mini.wear(heldFace(id), lid(id), skins[id]); mini.start(w, w * 1.77, 1); mini.draw({ cx: w / 2, cy: 815 * w / 924, k: w / 924, rot: 0 }); return shelfCv.toDataURL(); }, set: (id, side = 0, t) => { cur = id; cam = cams().read; place(); if (world === "cyber") { holo.show(id, tins.cyber, heldFace(id), lid(id), skins[id]); holo.land(id); holo.at(side, t); st = "read"; $("#back").hidden = false; return; } dressCan(id); settle(); }, part: (id, k) => { cur = id; cam = cams().read; place(); dressCan(id); st = "opening"; unroll(k); }, state: () => st, holo, live: () => alive?.live(), world: (w) => dress(w).then(place), over: (a) => air.getContext("2d"), walk: (k) => { cur = null; opening(k * LONG); } };
   const arrive = () => { if (alive) opening(LONG); st = "front"; document.body.classList.add("ready"); };
   const show = () => { document.body.classList.add("shown"); requestAnimationFrame(frame); };
   let seen = false; try { seen = sessionStorage.walked === "1" && !Q.has("intro"); sessionStorage.walked = "1"; } catch {}
