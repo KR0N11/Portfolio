@@ -212,6 +212,6 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
   for (const ms of [1600, 4500, 0]) { opening(ms); alive.draw(cam, 0); }   // every picture is on the graphics card before the film starts
   lag = (((1500 - 2600 - performance.now() / 1000 * 330) % 10500) + 10500) % 10500 / 330; show(); if (Q.has("hold")) return;
   let skip; const skipped = new Promise((r) => (skip = r)), ways = ["pointerdown", "keydown", "wheel"]; for (const e of ways) addEventListener(e, skip);
-  const cut = await Promise.race([run(LONG, opening).then(() => false), skipped.then(() => true)]); for (const e of ways) removeEventListener(e, skip); anim = null; if (!cut) return arrive();
+  const cut = await Promise.race([run(LONG, (k) => opening(k * LONG)).then(() => false), skipped.then(() => true)]); for (const e of ways) removeEventListener(e, skip); anim = null; if (!cut) return arrive();
   const eat = (e) => { e.stopPropagation(); e.preventDefault(); }; addEventListener("click", eat, true); $("#fade").classList.add("on"); await new Promise((r) => setTimeout(r, 200)); arrive(); $("#fade").classList.remove("on"); setTimeout(() => removeEventListener("click", eat, true), 150);   // a press only skips; it does not also buy a can
 })();
