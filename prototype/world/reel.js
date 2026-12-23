@@ -1,6 +1,6 @@
 /* Draws ONE can with its printed face, and, when asked, the same can with its wrap peeling off: one paper, art outside, writing inside, bare metal under it.
    Does not know about scenes, clicks or timing: app.js tells it where and how far. Units are pixels of the painted can (924 x 1630). */
-const { DESIGNS, lyingFace, printStrip, HS, FACE_W, FACE_H, rnd } = require("strips"), { PRINT } = require("print");
+const { DESIGNS, printStrip, HS, FACE_W, FACE_H, rnd } = require("strips"), { PRINT } = require("print");
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, RR = 429, D2 = Math.PI / 180, SPAN = 152 * D2, ROUND = 2 * Math.PI * RR;
 // where the wrap leaves the can, for p units of it already off (0 = facing you, 90 = right edge). It crosses the front, then stays at the right while the can turns
 const line = (p) => -62 * D2 + SPAN * (1 - (1 - Math.min(1, p / RR / (1.6 * SPAN))) ** 1.6);
