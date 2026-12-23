@@ -9,8 +9,8 @@ function reelStage(cv, tin, paper) {
   const gl = cv.getContext("webgl2", { premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, "precision highp float;" + s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, "uniform vec2 view;attribute vec2 a,l,c;attribute vec2 m;varying vec2 L,C,M;void main(){L=l;C=c;M=m;gl_Position=vec4(a.x/view.x*2.-1.,1.-a.y/view.y*2.,0,1);}"));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, NOISE + `varying vec2 L,C,M;uniform sampler2D can,ink,paper,wrap;uniform float mode,spin;uniform vec3 tone,shell,tabc;` + PRINT("can", "wrap") + `
-    void main(){ if(mode<.5){vec4 c=printed(C*vec2(924.,1630.),spin,shell,tabc);gl_FragColor=vec4(min(c.rgb*tone,c.a),c.a);return;}
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, NOISE + `varying vec2 L,C,M;uniform sampler2D can,ink,paper,wrap;uniform float mode,spin;uniform vec3 tone,shell,tabc,foil;` + PRINT("can", "wrap") + `
+    void main(){ if(mode<.5){vec4 c=printed(C*vec2(924.,1630.),spin,shell,tabc,foil);gl_FragColor=vec4(min(c.rgb*tone,c.a),c.a);return;}
       if(mode>2.5){vec4 q=texture2D(can,C);vec4 b=texture2D(ink,L);float g=q.g,st=n(vec2(L.x*9.,L.y*520.))*.5+n(vec2(L.x*31.,L.y*1300.))*.5;vec3 m=mix(vec3(.30,.335,.38),vec3(.86,.885,.90),smoothstep(.50,1.,g));m*=.90+.17*st;m=mix(m,m*vec3(.80,.83,.87),.35*n(vec2(L.x*14.,L.y*3.)));m=mix(m,m*b.rgb/max(b.a,.01),b.a);m*=1.-.5*M.y;gl_FragColor=vec4(min(m*tone,1.)*q.a,q.a);return;}
       if(mode>1.5&&!gl_FrontFacing){vec4 w=texture2D(wrap,vec2(C.x,(98.+C.y*502.)/600.));vec3 o=mix(vec3(.74,.77,.81),w.rgb/max(w.a,.01),w.a);gl_FragColor=vec4(o*tone*(.66+.3*(1.-clamp(M.x,0.,1.))),1.);return;}
       vec4 k=texture2D(ink,L);if(k.a<.01)discard;vec3 i=k.rgb/k.a;vec2 px=L*vec2(2400.,1130.);vec3 pap=texture2D(paper,L*vec2(2.,1.)).rgb;i=mix(i,i*(pap*1.1),.7);
@@ -26,7 +26,7 @@ function reelStage(cv, tin, paper) {
   tex(0, tin); tex(2, paper); gl.uniform1i(U("can"), 0); gl.uniform1i(U("paper"), 2); gl.uniform1i(U("wrap"), 3);
   const sheet = new Float32Array(8 * 8 * 540), strip = document.createElement("canvas"); let box = null, key = "";
   const start = (w, h, r) => { if (cv.width !== (w * r | 0) || cv.height !== (h * r | 0)) { cv.width = w * r; cv.height = h * r; } gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(U("view"), w, h); };
-  const wear = (canvas, [shell, tab]) => { tex(3, canvas); gl.uniform3fv(U("shell"), shell); gl.uniform3fv(U("tabc"), tab); };
+  const wear = (canvas, [shell, tab, foil]) => { gl.uniform3fv(U("foil"), foil); tex(3, canvas); gl.uniform3fv(U("shell"), shell); gl.uniform3fv(U("tabc"), tab); };
   // what is under the wrap: two lines of old glue and the name, printed where it faces you once all the paper is off
   const under = (id, name, phone, base) => { const W = 2048, k = W / ROUND, c = Object.assign(document.createElement("canvas"), { width: W, height: 864 }), x = c.getContext("2d"), len = sheetLen(id, phone), X = ((-Math.PI / 2 + (len + 40) / RR - Math.PI / 2) * RR * k + W) % W;
     x.fillStyle = "rgba(214,190,140,.55)"; for (const a of [-86, -94]) for (let y = 0; y < 864; y += 6) x.fillRect((a * D2 * RR * k + W) % W + rnd(y) * 3, y, 3 + rnd(y + 9) * 5, 5);
