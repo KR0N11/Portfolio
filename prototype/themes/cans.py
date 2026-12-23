@@ -19,6 +19,6 @@ for f in sorted(os.listdir(SRC)):
     ink = np.clip((a - m[..., None] * np.array([240, 20, 230.])) / np.maximum(1 - m[..., None], .02), 0, 255); v = np.clip(R / 245, 0, 1)
     dark = m * np.clip((.97 - v) * 1.15, 0, .8); al = (1 - m) + dark; c = (ink * (1 - m)[..., None] + np.array([22, 28, 46.]) * dark[..., None]) / np.maximum(al, .001)[..., None]
     if n in TIGHT and n != 'sisyphus': q = step(2, 14, np.minimum(c[..., 0], c[..., 2]) - c[..., 1])[..., None]; c = c * (1 - q) + (c @ [.3, .5, .2])[..., None] * np.array([.9, .97, 1.08]) * q   # what is left of the magenta becomes plain shadow
-    if n == 'sentinel': up = np.linspace(1, 0, 1100)[:, None, None] ** .5; c = c + (255 * (np.clip(c, 0, 255) / 255) ** .68 - c) * np.where(np.arange(1100)[:, None, None] < 420, up, 0)   # the hands must be seen
+    if n == 'sentinel': up = np.linspace(1, 0, 1100)[:, None, None] ** .5; c = c + (255 * (np.clip(c, 0, 255) / 255) ** .52 - c) * np.where(np.arange(1100)[:, None, None] < 420, up, 0)   # the hands must be seen
     if n == 'anime' and 0: red = step(40, 90, c[..., 0] - c[..., 1])[..., None]; c = c * (1 - red) + np.array([24, 20, 32.]) * red   # the only pink on it is the name
     o = Image.fromarray(np.uint8(np.dstack([np.clip(c, 0, 255), al * 255])), 'RGBA'); o.save(f'{OUT}/{n}.webp', quality=84, alpha_quality=88, method=6); print(n, f'{m.mean():.2f} metal', os.path.getsize(f'{OUT}/{n}.webp') // 1024, 'KB')
