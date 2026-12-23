@@ -133,13 +133,13 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
     await run(260, (k) => holo.fly(lying(1236 + 22 * k, mix(925, floor, k * k), -2.2 + .5 * k))); thud(170);                                    // falls
     await run(240, (k) => holo.fly(lying(1258 + 34 * k, floor - 30 * Math.sin(k * Math.PI), -1.7 + .8 * k))); thud(70); await run(130, (k) => holo.fly(lying(1292 + 12 * k, floor - 8 * Math.sin(k * Math.PI), -.9 + .2 * k)));                                // one bounce
     await run(240, (k) => holo.fly(lying(1304 + 28 * out(k), floor, -.7 + .7 * out(k))));                                                    // rolls to the middle
-    const a = cams().front, b = cams().read, p = lying(1332, floor, 0); st = "lift"; lamp.remove("on");
-    await run(1700, (k) => { cam = lerpCam(a, b, io(k)); place(); holo.fly(flight(k, p, 2)); if (k > .3) $("#tray").classList.remove("lit"); });
+    const p = lying(1332, floor, 0); st = "lift"; lamp.remove("on");
+    await run(1700, (k) => { cam = lerpCam(cams().front, cams().read, io(k)); place(); holo.fly(flight(k, p, 2)); if (k > .3) $("#tray").classList.remove("lit"); });
     holo.land(it.name); st = "read"; $("#back").hidden = false; $("#hturn").focus({ preventScroll: true });
   }
   async function unvend() {
-    st = "roll"; $("#back").hidden = true; holo.lift(); const a = cams().read, b = cams().front, id = cur;
-    if (reduce) { cam = b; place(); } else await run(1300, (k) => { const ms = k * 1300; holo.burst(io(clamp((ms - 40) / 760))); cam = lerpCam(a, b, io(clamp((ms - 220) / 1000))); place(); });   // the light drains out of the can, and the street comes back
+    st = "roll"; $("#back").hidden = true; holo.lift(); const id = cur;
+    if (reduce) { cam = cams().front; place(); } else await run(1300, (k) => { const ms = k * 1300; holo.burst(io(clamp((ms - 40) / 760))); cam = lerpCam(cams().read, cams().front, io(clamp((ms - 220) / 1000))); place(); });   // the light drains out of the can, and the street comes back
     holo.hide(); const c = btn[id].firstChild; c.style.opacity = ""; if (!reduce) c.animate([{ clipPath: "inset(100% -10% 0 -10%)", filter: "brightness(2)" }, { clipPath: "inset(0 -10% 0 -10%)", filter: "none" }], { duration: 420, easing: "ease-out" }); back(id);   // the next one fills its place on the shelf
   }
   async function pick(id) {
@@ -152,8 +152,7 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
     const put = (x, y, d) => { tc.style.transform = `translate(${x - 1115 - CAN_W / 2}px,${y - 1002 - CAN_H / 2}px) rotate(${d}deg)`; }, Y = 1059;
     await run(150, (k) => put(1290, Y - 96 * (1 - k * k), 82 + 8 * k)); thud(170); await run(150, (k) => put(1290 + 10 * k, Y - 11 * Math.sin(k * Math.PI), 90 - 5 * Math.sin(k * Math.PI))); await run(90, (k) => put(1300 + 5 * k, Y - 3 * Math.sin(k * Math.PI), 90)); await run(300, (k) => put(1305 + 29 * out(k), Y, 90));
     await wait(90); st = "lift"; const q = tc.getBoundingClientRect(), k0 = cam.s * CAN_H / 1630; tc.hidden = true; $("#tray").classList.remove("lit"); b0.lamp.classList.remove("on"); dressCan(id); from = { k: k0, cx: q.x + q.width / 2, cy: q.y + q.height / 2, rot: Math.PI / 2, e: 0 }; $("#back").hidden = true;
-    const a = cams().front, b = cams().read;
-    await run(1050, (k) => { from.e = io(k); cam = lerpCam(a, b, io(clamp(k * 1.05))); place(); }); from = null; await wait(140); st = "opening"; await run(1800, (k) => unroll(k)); settle(); }
+    await run(1050, (k) => { from.e = io(k); cam = lerpCam(cams().front, cams().read, io(clamp(k * 1.05))); place(); }); from = null; await wait(140); st = "opening"; await run(1800, (k) => unroll(k)); settle(); }
   /* The wrap comes off by itself: the can turns until its seam shows, a corner lifts, and the paper peels round and out with the writing on its inside. k = 0 closed, 1 open. */
   const OPEN = 2350, unroll = (k) => { const ms = k * OPEN, max = sheetLen(cur, tall()), q = clamp((ms - 280) / 1700), w = clamp((ms - 1980) / 370); if (!S.at && ms > 900) S.at = performance.now();
     Object.assign(S, { turn: sm(clamp(ms / 280)), open: sm(clamp((ms - 620) / 1000)), pull: max * (.35 * q ** 1.5 + .65 * sm(q)), loose: w ? .3 * Math.sin(w * Math.PI) * (1 - w) : .4 * Math.sin(Math.PI * q) * clamp(q * 3 - 1), lean: w ? -.016 * Math.sin(w * 9) * (1 - w) : -.03 * Math.sin(Math.PI * clamp(ms / 700)) + .04 * Math.sin(Math.PI * q) }); };
@@ -186,7 +185,7 @@ const TONE = { day: [1, 1, 1], night: [.93, .94, .97], cyber: [.95, .97, .97] };
   if (!reduce) setInterval(async () => { if (st !== "front" || document.hidden || document.querySelector(".lamp.on")) return; const l = btn[ITEMS[Math.random() * ITEMS.length | 0].slug].lamp.classList; for (let i = 0; i < 2; i++) { l.add("on"); await new Promise((r) => setTimeout(r, 130)); l.remove("on"); await new Promise((r) => setTimeout(r, 110)); } }, 2600);
   const note = noteStage({ small: $("#note"), pad: $("#pad"), person, reduce, free: () => st === "front", busy: (on) => { st = on ? "note" : "front"; } });
   $("#back").onclick = away; $("#stamp").onclick = stamp; addEventListener("keydown", (e) => { if (e.key === "Escape") away(); });
-  addEventListener("resize", () => { cam = cams()[st === "walk" ? "road" : cur ? "read" : "front"]; place(); });
+  addEventListener("resize", () => { if (st === "walk") return; if (st !== "lift" && st !== "roll") cam = cams()[st === "read" || st === "opening" ? "read" : "front"]; place(); });   // while the camera moves, its own loop asks for the sizes again on every frame
 
   /* ---------- the way in ---------- */
   // One film in five shots, as a pure function of time: down past the rooftops; something dark passes close; the power is out; the machine's tube catches; its light runs down the road over the name; you walk in and the street comes back.
