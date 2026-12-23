@@ -4,7 +4,7 @@ from PIL import Image
 import numpy as np, sys, os
 SRC, only = sys.argv[1], sys.argv[2:]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cans'); os.makedirs(OUT, exist_ok=True)
 # centre x, centre y, zoom, push down (share of the height; the top row is stretched up to fill)
-CUT = dict(sisyphus=(.48, .5, 1, 0), genetec=(.502, .5, 1, 0), loom=(.50, .5, 1.45, 0), school=(.5, .5, 1, .15), anime=(.5, .5, 1, .1), recap=(.5, .5, 1, .14), sentinel=(.5, .5, 1, .03), waypoint=(.56, .56, 1.12, 0), travel=(.5, .5, 1, .11))
+CUT = dict(sisyphus=(.48, .5, 1, 0), genetec=(.502, .5, 1, 0), loom=(.50, .5, 1.45, 0), school=(.5, .5, 1, .15), vffice=(.5, .5, 1, .12), anime=(.5, .5, 1, .1), recap=(.5, .5, 1, .14), sentinel=(.5, .5, 1, .03), waypoint=(.56, .56, 1.12, 0), travel=(.5, .5, 1, .11))
 TIGHT = 'recap sisyphus mactype pixelring archlens games paultech vffice'.split()   # no purple in these, so faint magenta edges can go too
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 for f in sorted(os.listdir(SRC)):
