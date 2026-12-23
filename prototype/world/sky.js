@@ -2,7 +2,7 @@
    (video frame minus its own first frame), plus wind, cloud shadow, ripples and flicker done in the shader.
    Does not know about the machine, the cans or the road. */
 const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}";
-const FS = `precision highp float;uniform sampler2D pic,va,vb,base,tr;uniform vec3 fit;uniform vec2 res;uniform vec4 cam;uniform vec4 box;uniform float t,mixv,on,kind;uniform vec4 sign[8];
+const FS = `precision highp float;uniform sampler2D pic,va,vb,base,tr;uniform vec3 fit;uniform vec2 res;uniform vec4 cam;uniform vec4 box;uniform float t,mixv,on,kind,wave;uniform vec4 sign[8];
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}
@@ -50,6 +50,9 @@ void main(){
     vec2 S=P-vec2(700.,1312.); float up=-S.y/430.; if(up>0.&&up<1.){float wdt=46.+up*120.; float cx=S.x+up*60.+26.*up*sin(up*5.-t*.9); float f=fbm(vec2(cx*.011/(.7+up),S.y*.0075+t*.8)); float st=exp(-cx*cx/(wdt*wdt))*smoothstep(.3+.2*up,.78,f)*smoothstep(0.,.1,up)*pow(1.-up,1.5); vec3 lit=mix(vec3(.50,.36,.24),vec3(.20,.46,.48),smoothstep(-90.,70.,S.x)); c=mix(c,mix(c,lit,.75)+lit*.12,st*.62);}
     float m=band(820.,1260.,130.,P.y)*fbm(vec2(P.x*.0028-t*.07,P.y*.008+t*.02)); c=mix(c,vec3(.24,.5,.52),m*.26);
   }
+  // the power: wave = how far from the machine it has come back. In the city it returns block by block, at night softly, at noon a cloud's shadow slides off to the right
+  if(wave<5000.){ float l=dot(c,vec3(.3,.55,.15)); vec3 off=kind>1.5?vec3(.13,.19,.23)*(l/(l+.16))*1.25:kind>.5?c*vec3(.55,.62,.74):c*vec3(.60,.68,.80);
+    float d=kind>1.5?abs(P.x-1364.)+h(floor(P/vec2(150.,190.)))*180.:kind>.5?length((P-vec2(1364.,900.))*vec2(1.,1.3))+fbm(P*.006)*420.:P.x*.8+fbm(P*vec2(.0016,.004))*620.; c=mix(off,c,1.-smoothstep(wave-420.,wave,d)); }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }`.replace("void main(){\n", "vec3 sign3(vec3 d){return d*smoothstep(.018,.06,max(max(abs(d.r),abs(d.g)),abs(d.b)));}\n#define GAIN 1.15\nvoid main(){\n");   // tiny differences are video noise, not movement
 const SIGNS = [[1894, 594, 1938, 728], [769, 748, 804, 882], [547, 592, 617, 714], [1211, 920, 1251, 990], [1505, 893, 1560, 975], [1498, 815, 1524, 887], [1817, 910, 1881, 978], [1890, -130, 1990, 200]];
@@ -62,9 +65,9 @@ function living(cv, films, train) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, "p"); gl.vertexAttribPointer(gl.getAttribLocation(pr, "p"), 2, gl.FLOAT, false, 0, 0);
   const u = {}; const U = (n) => (u[n] ??= gl.getUniformLocation(pr, n));
   const tex = (unit) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(3)); return x; };
-  const T = [0, 1, 2, 3, 4].map(tex), put = (unit, src) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, T[unit]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src); };
+  const T = [0, 1, 2, 3, 4, 5].map(tex), put = (unit, src) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, T[unit]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src); };
   ["pic", "va", "vb", "base", "tr"].forEach((n, i) => gl.uniform1i(U(n), i)); gl.uniform4fv(U("sign"), SIGNS.flat());
-  put(4, train); let fit = [1, 0, 0], kind = 0, box = [0, 0, 1, 1], pair = null, turn = 0;
+  let wave = 1e4, up = null; put(4, train); let fit = [1, 0, 0], kind = 0, box = [0, 0, 1, 1], pair = null, turn = 0;
   const mk = (src) => { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.preload = "auto"; v.src = src; return v; };
   async function wear(w, img, tall, still) {
     kind = ["day", "night", "cyber"].indexOf(w); fit = tall ? FIT[w] : [1, 0, 0]; box = tall ? [0, -2000, 2720, 3536] : [-365, 0, 3450, 1536]; put(0, img); const mine = ++turn; pair?.forEach((v) => { v.pause(); v.removeAttribute("src"); v.load(); }); pair = null; if (still) return;
@@ -75,8 +78,9 @@ function living(cv, films, train) {
   function draw(cam, t) {
     const r = Math.min(devicePixelRatio || 1, innerHeight > innerWidth * 1.4 ? 2 : 1.5), w = innerWidth * r | 0, h = innerHeight * r | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h);
     let m = 1; if (pair) { put(1, pair[0]); put(2, pair[1]); const k = pair[0].currentTime / pair[0].duration; m = Math.min(1, Math.max(0, (.5 - Math.abs(k - .5)) * 3.2 - .3)); }   // two copies half a loop apart, so the seam is never seen
-    gl.uniform1f(U("mixv"), m); gl.uniform1f(U("on"), pair ? 1 : 0); gl.uniform1f(U("kind"), kind); gl.uniform1f(U("t"), t % 3600); gl.uniform2f(U("res"), w, h); gl.uniform4f(U("cam"), cam.x, cam.hy * r, cam.s * r, 0); gl.uniform4f(U("box"), ...box); gl.uniform3f(U("fit"), ...fit); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(U("mixv"), m); gl.uniform1f(U("on"), pair ? 1 : 0); gl.uniform1f(U("kind"), kind); gl.uniform1f(U("wave"), wave); gl.uniform1i(U("pic"), up ? 5 : 0); gl.uniform1f(U("t"), t % 3600); gl.uniform2f(U("res"), w, h); gl.uniform4f(U("cam"), cam.x, cam.hy * r, cam.s * r, 0); gl.uniform4f(U("box"), ...(up ? [0, -2000, 2720, 3536] : box)); gl.uniform3f(U("fit"), ...(up ? FIT[up] : fit)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  return { wear, draw, live: () => !!pair };
+  return { wear, draw, hang: (img) => put(5, img), above: (w) => { up = w; }, power: (r) => { wave = r; },   // hang = the tall painting for the opening; above = look at it
+    live: () => !!pair };
 }
 exports.living = living;
